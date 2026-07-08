@@ -52,7 +52,10 @@ function RouteLayout() {
     }, [token.colorBgLayout])
 
     return (
-        <div>
+        <div style={{
+            ['--shell-bar-bg' as string]: `color-mix(in srgb, ${token.colorBgContainer} 72%, transparent)`,
+            ['--shell-bar-shadow' as string]: `0 8px 24px color-mix(in srgb, ${token.colorBgMask} 12%, transparent)`,
+        }}>
             <ConfigProvider theme={{
                 components: {
                     Layout: {
@@ -87,7 +90,6 @@ function RouteLayout() {
                     )}
                     <Layout style={{position: 'relative'}}>
                         <div className={Styles.header} style={{
-                            background: token.colorBgContainer + '99',
                             borderBlockEndColor: token.colorBorderSecondary
                         }}>
                             <Layout.Header className={'bg-transparent'}>
@@ -110,7 +112,6 @@ function RouteLayout() {
                     </Layout>
                     {!responsive.md && (
                         <div className={Styles.footer} style={{
-                            background: token.colorBgContainer + '99',
                             borderBlockStartColor: token.colorBorderSecondary
                         }}>
                             <TabBar/>
