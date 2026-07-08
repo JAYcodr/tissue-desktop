@@ -1,0 +1,51 @@
+name: PR Quality Check
+
+on:
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  quality-check:
+    name: Lint + TypeCheck + Python Compile
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Node dependencies
+        run: npm install
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Frontend lint
+        # DESKTOP-MODIFIED: ESLint 9 deprecated .eslintrc.* format; the project
+        # still uses .eslintrc.cjs (upstream). Set ESLINT_USE_FLAT_CONFIG=false
+        # for legacy compat. Also set continue-on-error=true because the upstream
+        # codebase has 133 pre-existing lint errors (mostly no-explicit-any);
+        # flip to a hard gate once those are fixed.
+        env:
+          ESLINT_USE_FLAT_CONFIG: 'false'
+        continue-on-error: true
+        run: cd frontend && npx eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0
+
+      - name: Frontend typecheck
+        run: cd frontend && npx tsc --noEmit
+
+      - name: Electron typecheck
+        run: npx tsc --noEmit
+
+      - name: Python compile check
+        run: python -m compileall app -q
