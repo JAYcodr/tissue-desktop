@@ -1,6 +1,7 @@
 import requests
 
 from app.schema import VideoNotify, SubscribeNotify, CookieNotify
+from app.utils.logger import logger
 from app.utils.notify.base import Base
 
 
