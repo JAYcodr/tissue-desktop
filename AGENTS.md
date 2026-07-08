@@ -70,6 +70,39 @@ npm run lint             # ESLint
 
 ---
 
+## Git 工作流
+
+不直接推 `main`。所有变更通过 PR 合入。
+
+```
+feature 分支 → 创建 PR → CI 通过 → squash merge 到 main
+```
+
+### 操作步骤
+
+| 步骤 | 操作 |
+|------|------|
+| **1** | 从 `main` 切出 `feature/<功能名>` 分支 |
+| **2** | 在 feature 分支上开发和提交 |
+| **3** | 推送到远程：`git push -u origin feature/<功能名>` |
+| **4** | 在 GitHub 创建 Pull Request → 等待 CI 通过 |
+| **5** | squash merge 到 `main`，删除远程 feature 分支 |
+| **6** | 本地切回 `main`，`git pull` 同步 |
+
+### 分支命名
+
+- `feature/<功能名>` — 新功能 / 改进
+- `fix/<问题描述>` — bug 修复
+- `docs/<内容>` — 文档变更
+
+### 注意
+
+- 不要直接推 `main`
+- PR 标题清晰描述变更内容
+- 发版相关 PR 需提前 bump `package.json` 版本号（见下方发版工作流）
+
+---
+
 ## Electron 主进程职责
 
 `electron/main/index.ts` 负责：
