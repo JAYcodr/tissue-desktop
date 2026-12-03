@@ -1,14 +1,17 @@
 import {useState} from "react";
-import {Form, FormInstance, message, ModalProps} from "antd";
+import {Form, FormInstance, ModalProps} from "antd";
 
 interface Params {
     service: ((...args: any[]) => Promise<any>)
     onOk: (data: any) => void
 }
 
-export interface FormModalProps extends ModalProps {
+export interface FormModalProps extends Omit<ModalProps, 'onOk' | 'onCancel' | 'confirmLoading'> {
     form?: FormInstance
     initValues?: any
+    onOk?: () => void | Promise<void>
+    onCancel?: () => void
+    confirmLoading?: boolean
 }
 
 export function useFormModal(params: Params) {
@@ -35,10 +38,8 @@ export function useFormModal(params: Params) {
             params.onOk(response.data)
             setValues({})
             form.resetFields()
-        } catch (e) {
-            console.error('[renderer] form submit error:', e);
-            const msg = e instanceof Error ? e.message : String(e);
-            message.error(msg || '提交失败');
+        } catch {
+
         } finally {
             setConfirmLoading(false)
         }

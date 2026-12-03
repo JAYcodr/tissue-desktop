@@ -1,8 +1,12 @@
-import {Button, Form, message, Select, Skeleton} from "antd";
+import {Form, Input, message, Select} from "antd";
 import * as api from "../../../apis/setting.ts";
 import {useRequest} from "ahooks";
 import {createFileRoute} from "@tanstack/react-router";
+import {useTranslation} from "react-i18next";
 import {TransModeOptions} from "../../../utils/constants.ts";
+
+import SettingPage from "./-components/page.tsx";
+import SettingSection from "./-components/section.tsx";
 import DirectoryInput from "../../../components/DirectoryInput"; // DESKTOP-MODIFIED: 引入目录选择组件
 
 
@@ -10,48 +14,49 @@ export const Route = createFileRoute('/_index/setting/file')({
     component: SettingFile
 })
 
-function SettingFile(props: { data?: any }) {
+function SettingFile() {
 
     const [form] = Form.useForm()
+    const {t} = useTranslation(['common', 'setting'])
 
-    const {loading} = useRequest(api.getSettings, {
+    const {loading} = useRequest(() => api.readSettingSection('file'), {
         onSuccess: (res) => {
-            form.setFieldsValue(res.file)
+            form.setFieldsValue(res)
         }
     })
 
-    const {run, loading: saving} = useRequest(api.saveSetting, {
+    const {run, loading: saving} = useRequest((data) => api.saveSettingSection('file', data), {
         manual: true,
         onSuccess: () => {
-            message.success("设置成功")
+            message.success(t('common:feedback.settingsSaved'))
         }
     })
 
     function onFinish(data: any) {
-        run('file', data)
+        run(data)
     }
 
     return (
-        loading ? (
-            <Skeleton active/>
-        ) : (
-            <div className={'w-[600px] max-w-full my-0 mx-auto'}>
-                <Form layout={'vertical'} form={form} onFinish={onFinish}>
-                    <Form.Item label={'文件路径'} name={'path'}>
+        <SettingPage
+            form={form}
+            loading={loading}
+            onFinish={onFinish}
+            saving={saving}
+            submitLabel={t('common:actions.submit')}
+            title={t('setting:tabs.file')}
+        >
+            <SettingSection divider={false}>
+                <div className={'grid gap-4 lg:grid-cols-2'}>
+                    <Form.Item className={'lg:col-span-2'} label={t('setting:file.path')} name={'path'}>
                         <DirectoryInput/> {/* DESKTOP-MODIFIED: 支持桌面目录选择 */}
                     </Form.Item>
-                    <Form.Item label={'转移模式'} name={'trans_mode'}>
+                    <Form.Item label={t('setting:file.transMode')} name={'trans_mode'} tooltip={t('setting:file.transModeTooltip')}>
                         <Select>
-                            {TransModeOptions.map(i => (<Select.Option key={i.value}>{i.name}</Select.Option>))}
+                            {TransModeOptions.map(i => (<Select.Option key={i.value}>{t(`setting:transMode.${i.value}`)}</Select.Option>))}
                         </Select>
                     </Form.Item>
-                    <div style={{textAlign: 'center'}}>
-                        <Button type={'primary'} style={{width: 150}} loading={saving}
-                                htmlType={"submit"}>提交</Button>
-                    </div>
-                </Form>
-            </div>
-        )
+                </div>
+            </SettingSection>
+        </SettingPage>
     )
 }
-

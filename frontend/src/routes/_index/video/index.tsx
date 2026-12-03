@@ -1,117 +1,262 @@
-import {useRequest} from "ahooks";
+import {queryOptions, useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import * as api from "../../../apis/video";
-import {Card, Col, Empty, FloatButton, Row, Skeleton, Space, Tag, Tooltip} from "antd";
-import VideoCover from "../../../components/VideoCover";
-import React, {useMemo, useState} from "react";
-import {createPortal} from "react-dom";
-import {FilterOutlined, RedoOutlined, SearchOutlined} from "@ant-design/icons";
-import VideoFilterModal, {FilterParams} from "./-components/filter.tsx";
+import {
+    Card,
+    Col,
+    Empty,
+    FloatButton,
+    Pagination,
+    Row,
+    Tag,
+} from "antd";
+import RemoteImage from "../../../components/RemoteImage";
+import {IMAGE_TYPES} from "../../../constants/image";
+import React, {useDeferredValue, useEffect, useMemo, useState} from "react";
+import {LoadingOutlined, RedoOutlined, SearchOutlined} from "@ant-design/icons";
 import {createFileRoute, Link, useRouter} from "@tanstack/react-router";
+import Page from "../../../components/Page";
+import RouteErrorState from "../../../components/RouteErrorState";
+import RoutePendingState from "../../../components/RoutePendingState";
 import VideoDetail from "../../../components/VideoDetail";
+import PageFloatButtons from "../../../components/PageFloatButtons";
+import type {VideoDetail as VideoItem} from "../../../types/video";
+import {scrollPageToTop} from "../../../utils/scroll.ts";
+import FilterPanel from "./-components/filterPanel.tsx";
+import {
+    formatRating,
+    getVideoRatingValue,
+    type VideoFilterValue,
+} from "./-components/filterPanel.utils.ts";
+import {useTranslation} from "react-i18next";
+import ActionButton from "../../../components/ActionButton";
 
 export const Route = createFileRoute('/_index/video/')({
     component: Video,
 })
 
+function videosQueryOptions() {
+    return queryOptions({
+        queryKey: ['videos'] as const,
+        staleTime: 30 * 1000,
+        gcTime: 5 * 60 * 1000,
+        retry: 1,
+        queryFn: () => api.getVideos()
+    });
+}
+
 function Video() {
-
-    const {data = [], loading, run, refresh} = useRequest(api.getVideos)
+    const {t} = useTranslation(['video']);
+    const queryClient = useQueryClient()
+    const {data = [], isPending, isError, refetch} = useQuery(videosQueryOptions())
     const [selected, setSelected] = useState<string | undefined>()
-    const [filterOpen, setFilterOpen] = useState(false)
-    const [filterParams, setFilterParams] = useState<FilterParams>({})
+    const [page, setPage] = useState(1)
+    const [pageSize, setPageSize] = useState(24)
+    const [filters, setFilters] = useState<VideoFilterValue>({
+        tokens: [],
+        zh: null,
+        uncensored: null,
+        ratingOperator: "gte",
+        ratingValue: null,
+    })
+    const deferredFilters = useDeferredValue(filters)
     const {navigate} = useRouter()
-
-    const actors = useMemo(() => {
-        const actors: any[] = []
-        data.forEach((video: any) => {
-            video.actors.forEach((actor: any) => {
-                const exist = actors.find(i => i.name == actor.name)
-                if (exist) {
-                    exist.count = exist.count + 1
-                } else {
-                    actor.count = 1
-                    actors.push(actor)
-                }
-            })
-        })
-        return actors
-    }, [data])
+    const {mutateAsync: runForceRefresh, isPending: refreshing} = useMutation({
+        mutationFn: () => api.getVideos(true),
+        onSuccess: (refreshedVideos) => {
+            queryClient.setQueryData(['videos'], refreshedVideos)
+        }
+    })
 
     const videos = useMemo(() => {
-        return data.filter((item: any) => {
-            if (filterParams.title) {
-                if (!item.title.toUpperCase().includes(filterParams.title.toUpperCase())) {
+        return data.filter((video: VideoItem) => {
+            if (deferredFilters.zh === "include" && !video.is_zh) {
+                return false
+            }
+
+            if (deferredFilters.zh === "exclude" && video.is_zh) {
+                return false
+            }
+
+            if (deferredFilters.uncensored === "include" && !video.is_uncensored) {
+                return false
+            }
+
+            if (deferredFilters.uncensored === "exclude" && video.is_uncensored) {
+                return false
+            }
+
+            if (deferredFilters.ratingValue !== null) {
+                const rating = getVideoRatingValue(video)
+                if (rating === undefined) {
+                    return false
+                }
+                if (deferredFilters.ratingOperator === "gte" && rating < deferredFilters.ratingValue) {
+                    return false
+                }
+                if (deferredFilters.ratingOperator === "lte" && rating > deferredFilters.ratingValue) {
                     return false
                 }
             }
-            if (filterParams.actors?.length) {
-                return item.actors.map((i: any) => i.name).filter((i: string) => filterParams.actors?.includes(i)).length > 0
-            }
-            return true
+
+            return deferredFilters.tokens.every((token) => {
+                const keyword = token.value.trim().toUpperCase()
+                if (!keyword) {
+                    return true
+                }
+
+                if (token.kind === "num") {
+                    return (video.num || "").trim().toUpperCase().includes(keyword)
+                }
+
+                if (token.kind === "actor") {
+                    return video.actors.some((actor) => (actor.name || "").trim().toUpperCase().includes(keyword))
+                }
+
+                return (video.title || "").trim().toUpperCase().includes(keyword)
+            })
         })
-    }, [filterParams, data])
+    }, [data, deferredFilters])
 
-    const hasFilter = !!filterParams.title || !!filterParams.actors?.length
+    useEffect(() => {
+        setPage(1)
+    }, [deferredFilters])
 
-    if (loading) {
-        return (
-            <Card>
-                <Skeleton active/>
-            </Card>
-        )
+    useEffect(() => {
+        const maxPage = Math.max(1, Math.ceil(videos.length / pageSize))
+        if (page > maxPage) {
+            setPage(maxPage)
+        }
+    }, [page, pageSize, videos.length])
+
+    const pagedVideos = useMemo(() => {
+        const start = (page - 1) * pageSize
+        return videos.slice(start, start + pageSize)
+    }, [page, pageSize, videos])
+
+    const hasFilter = filters.tokens.length > 0 || filters.zh !== null || filters.uncensored !== null || filters.ratingValue !== null
+
+    const floatButtons = useMemo(() => (
+        <>
+            <FloatButton icon={refreshing ? <LoadingOutlined/> : <RedoOutlined/>}
+                         onClick={() => void runForceRefresh()}/>
+        </>
+    ), [refreshing, runForceRefresh])
+
+    let content: React.ReactNode;
+
+    if (isPending) {
+        content = <RoutePendingState/>;
+    } else if (isError) {
+        content = (
+            <RouteErrorState
+                title={t('video:errors.loadTitle')}
+                description={t('video:errors.loadDescription')}
+                onRetry={async () => {
+                    await refetch();
+                }}
+            />
+        );
+    } else if (videos.length > 0) {
+        content = (
+            <>
+                <Row gutter={[15, 15]}>
+                    {pagedVideos.map((video: VideoItem) => (
+                        <Col key={video.path} span={24} md={12} lg={6}>
+                            <Card hoverable
+                                  size={"small"}
+                                  cover={(<RemoteImage
+                                      src={video.fanart_path || video.cover}
+                                      isZh={video.is_zh}
+                                      isUncensored={video.is_uncensored}
+                                      imageType={IMAGE_TYPES.COVER}
+                                  />)}
+                                  onClick={() => setSelected(video.path)}
+                            >
+                                <Card.Meta title={video.title}
+                                           description={(
+                                               <div className={'flex min-w-0 items-center gap-2 overflow-hidden'}>
+                                                   {getVideoRatingValue(video) !== undefined && (
+                                                       <Tag className={'!mr-0 shrink-0'} color={'gold'} variant={'filled'}>
+                                                           {formatRating(getVideoRatingValue(video)!)}
+                                                       </Tag>)}
+                                                   <div
+                                                       className={'flex min-w-0 flex-1 gap-1 overflow-x-auto whitespace-nowrap'}
+                                                       style={{scrollbarWidth: 'none'}}
+                                                   >
+                                                       {video.actors.map((actor: any) => (
+                                                           <Tag
+                                                               className={'!mr-0 shrink-0'}
+                                                               key={actor.name}
+                                                               color={'purple'}
+                                                               variant={'filled'}
+                                                           >
+                                                               {actor.name}
+                                                           </Tag>
+                                                       ))}
+                                                   </div>
+                                                   <ActionButton
+                                                       className={'shrink-0'}
+                                                       icon={<SearchOutlined/>}
+                                                       onClick={(event) => {
+                                                           event.stopPropagation()
+                                                           return navigate({
+                                                               to: '/home/detail',
+                                                               search: {num: video.num}
+                                                           })
+                                                       }}
+                                                   >
+                                                       {t('video:actions.search')}
+                                                   </ActionButton>
+                                               </div>
+                                           )}
+                                />
+                            </Card>
+                        </Col>
+                    ))}
+                </Row>
+
+                <div className={'mt-4 flex justify-center'}>
+                    <Pagination
+                        current={page}
+                        pageSize={pageSize}
+                        total={videos.length}
+                        showSizeChanger
+                        pageSizeOptions={[24, 48, 96]}
+                        onChange={(nextPage, nextPageSize) => {
+                            setPage(nextPage)
+                            setPageSize(nextPageSize)
+                            scrollPageToTop()
+                        }}
+                    />
+                </div>
+            </>
+        );
+    } else {
+        content = (
+            <Row gutter={[15, 15]}>
+                <Col span={24}>
+                    <Card title={t('video:pageTitle')}>
+                        <Empty
+                            description={hasFilter ? t('video:empty.filtered') : (<span>{t('video:empty.title')}<Link to={'/setting'} hash={'video'}>{t('video:empty.configure')}</Link></span>)}/>
+                    </Card>
+                </Col>
+            </Row>
+        );
     }
 
     return (
-        <Row gutter={[15, 15]}>
-            {videos.length > 0 ? (
-                videos.map((video: any) => (
-                    <Col key={video.path} span={24} md={12} lg={6}>
-                        <Card hoverable
-                              size={"small"}
-                              cover={(<VideoCover src={video.cover}/>)}
-                              onClick={() => setSelected(video.path)}
-                        >
-                            <Card.Meta title={video.title}
-                                       description={(
-                                           <div className={'flex'}>
-                                               <div className={'flex-1 items-center overflow-x-scroll'}
-                                                    style={{scrollbarWidth: 'none'}}>
-                                                   <Space size={[0, 'small']} className={'flex-1'}>
-                                                       {video.is_zh && (
-                                                           <Tag color={'blue'} bordered={false}>中文</Tag>)}
-                                                       {video.is_uncensored && (
-                                                           <Tag color={'green'} bordered={false}>无码</Tag>)}
-                                                       {video.actors.map((actor: any) => (
-                                                           <Tag key={actor.name} color={'purple'}
-                                                                bordered={false}>{actor.name}</Tag>
-                                                       ))}
-                                                   </Space>
-                                               </div>
-                                               <Tooltip title={'搜索'}>
-                                                   <div className={'ml-1'} onClick={(event) => {
-                                                       return navigate({
-                                                           to: '/home/detail',
-                                                           search: {num: video.num}
-                                                       })
-                                                   }}>
-                                                       <SearchOutlined/>
-                                                   </div>
-                                               </Tooltip>
-                                           </div>
-                                       )}
-                            />
-                        </Card>
-                    </Col>
-                ))
-            ) : (
-                <Col span={24}>
-                    <Card title={'视频'}>
-                        <Empty
-                            description={(<span>无视频，<Link to={'/setting'} hash={'video'}>配置视频</Link></span>)}/>
-                    </Card>
-                </Col>
-            )}
-            <VideoDetail title={'编辑'}
+        <Page onRefresh={runForceRefresh}>
+            <FilterPanel
+                videos={data}
+                total={data.length}
+                filteredTotal={videos.length}
+                value={filters}
+                onChange={setFilters}
+            />
+
+            {content}
+            <PageFloatButtons>{floatButtons}</PageFloatButtons>
+            <VideoDetail title={t('video:detailTitle')}
                          mode={'video'}
                          width={1100}
                          path={selected}
@@ -119,27 +264,9 @@ function Video() {
                          onCancel={() => setSelected(undefined)}
                          onOk={() => {
                              setSelected(undefined)
-                             refresh()
+                             queryClient.invalidateQueries({queryKey: ['videos']})
                          }}
             />
-            <VideoFilterModal open={filterOpen}
-                              actors={actors}
-                              initialValues={filterParams}
-                              onCancel={() => setFilterOpen(false)}
-                              onFilter={params => {
-                                  setFilterParams(params)
-                                  setFilterOpen(false)
-                              }}/>
-            <>
-                {createPortal((
-                        <>
-                            <FloatButton icon={<RedoOutlined/>} onClick={() => run(true)}/>
-                            <FloatButton icon={<FilterOutlined/>} type={hasFilter ? 'primary' : 'default'}
-                                         onClick={() => setFilterOpen(true)}/>
-                        </>
-                    ), document.getElementsByClassName('index-float-button-group')[0]
-                )}
-            </>
-        </Row>
+        </Page>
     )
 }

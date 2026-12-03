@@ -56,4 +56,8 @@ export default defineConfig(({mode}) => ({
         react(),
         writeDevServerPort(),
     ],
+    test: {
+        environment: 'node',
+        include: ['src/**/*.test.ts'],
+    },
 }))

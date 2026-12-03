@@ -1,25 +1,32 @@
 import React from "react";
-import {Badge, Rate, Space, theme, Tooltip} from "antd";
-import VideoCover from "../../../../components/VideoCover";
+import {Rate, theme} from "antd";
+import RemoteImage from "../../../../components/RemoteImage";
+import {IMAGE_TYPES} from "../../../../constants/image";
 import {SearchOutlined} from "@ant-design/icons";
 import {useRouter} from "@tanstack/react-router";
 import type {SiteVideo} from "../../../../types/video";
+import {useTranslation} from "react-i18next";
+import ActionButton from "../../../../components/ActionButton";
 
 const {useToken} = theme
 
 function VideoItem(props: { item: SiteVideo }) {
-
+    const {t} = useTranslation(['home']);
     const {token} = useToken();
     const {item} = props;
     const {navigate} = useRouter()
 
-    function render() {
-        return (
-            <div className="overflow-hidden rounded-lg transition-shadow hover:shadow-lg hover:border-0"
-                 style={{background: token.colorBorderBg, border: `1px solid ${token.colorBorderSecondary}`}}>
-                <div>
-                    <VideoCover src={item.cover} num={item.num}/>
-                </div>
+    return (
+        <div className="overflow-hidden rounded-lg transition-shadow hover:shadow-lg hover:border-0"
+             style={{background: token.colorBorderBg, border: `1px solid ${token.colorBorderSecondary}`}}>
+            <div>
+                <RemoteImage
+                    src={item.cover}
+                    videoNumber={item.num}
+                    isZh={item.isZh}
+                    imageType={IMAGE_TYPES.COVER}
+                />
+            </div>
                 <div className={'p-3'}>
                     <div className={'text-nowrap overflow-y-scroll'} style={{
                         scrollbarWidth: 'none',
@@ -30,36 +37,26 @@ function VideoItem(props: { item: SiteVideo }) {
                     </div>
                     <div className={'flex items-center my-2'}>
                         <Rate disabled allowHalf value={item.rank}></Rate>
-                        <div className={'mx-1'}>{item.rank}分</div>
-                        <div>由{item.rank_count || 0}人评价</div>
+                        <div className={'mx-1'}>{item.rank}{t('home:item.scoreUnit')}</div>
+                        <div>{t('home:item.ratedBy', {count: item.rank_count || 0})}</div>
                     </div>
                     <div className={'flex items-center'}>
                         <div className={'flex-1'}>{item.publish_date}</div>
-                        <Tooltip title={'搜索'}>
-                            <div onClick={(event) => {
+                        <ActionButton
+                            icon={<SearchOutlined/>}
+                            onClick={(event) => {
                                 event.stopPropagation()
                                 return navigate({
                                     to: '/home/detail',
                                     search: {num: item.num}
                                 })
-                            }}>
-                                <SearchOutlined/>
-                            </div>
-                        </Tooltip>
+                            }}
+                        >
+                            {t('home:item.search')}
+                        </ActionButton>
                     </div>
                 </div>
-            </div>
-        )
-    }
-
-    return (
-        item.isZh ? (
-            <Badge.Ribbon text={'中文'}>
-                {render()}
-            </Badge.Ribbon>
-        ) : (
-            render()
-        )
+        </div>
     )
 }
 

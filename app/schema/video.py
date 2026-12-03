@@ -20,7 +20,10 @@ class VideoList(BaseModel):
     title: str
     path: str
     num: Optional[str] = None
+    rating: Optional[str] = None
     cover: Optional[str] = None
+    fanart: Optional[str] = None
+    fanart_path: Optional[str] = None
     is_zh: bool = False
     is_uncensored: bool = False
 
@@ -70,7 +73,15 @@ class VideoSiteActor(BaseModel):
     items: List[VideoActor] = Field(default_factory=list)
 
 
+class PosterCrop(BaseModel):
+    x: float = Field(ge=0, le=100)
+    y: float = Field(ge=0, le=100)
+    width: float = Field(gt=0, le=100)
+    height: float = Field(gt=0, le=100)
+
+
 class VideoDetail(BaseModel):
+    source: Optional[SourceRef] = None
     # 标题
     title: Optional[str] = None
     # 番号
@@ -98,7 +109,9 @@ class VideoDetail(BaseModel):
     # 封面
     cover: Optional[str] = None
     poster: Optional[str] = None
+    poster_crop: Optional[PosterCrop] = None
     fanart: Optional[str] = None
+    fanart_path: Optional[str] = None
     thumb: Optional[str] = None
     # 页面
     website: List[str] = Field(default_factory=list)
@@ -117,12 +130,3 @@ class VideoDetail(BaseModel):
     comments: List[VideoComment] = Field(default_factory=list)
     # 站点演员
     site_actors: List[VideoSiteActor] = Field(default_factory=list)
-
-
-class VideoNotify(VideoDetail):
-    is_success: bool = True
-    mode: Optional[str] = None
-    trans_mode: Optional[str] = None
-    torrent_hash: Optional[str] = None
-    size: Optional[str] = None
-    message: Optional[str] = None

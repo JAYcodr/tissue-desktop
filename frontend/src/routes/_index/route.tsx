@@ -6,7 +6,8 @@ import Sider from "./-components/sider.tsx";
 import Header from "./-components/header.tsx";
 import TabBar from "./-components/tabBar.tsx";
 import useVisibility from "../../utils/useVisibility.ts";
-import PinView, {PinMode} from "../../components/PinView";
+import PinView from "../../components/PinView";
+import {PinMode} from "../../components/PinView/types.ts";
 import {createFileRoute, Outlet, redirect} from "@tanstack/react-router";
 import {useDispatch, useSelector} from "react-redux";
 import {Dispatch, RootState} from "../../models";
@@ -27,13 +28,14 @@ export const Route = createFileRoute('/_index')({
 function RouteLayout() {
 
     const responsive = useResponsive()
+    const headerHeight = responsive.md ? 64 : 56
 
     const [collapsed, setCollapsed] = useState(true)
     const {token} = useToken()
     const dispatch = useDispatch<Dispatch>().auth
 
     const visible = useVisibility()
-    const pin = useSelector((state: RootState) => state.app?.pin)
+    const {pin, floatButtons} = useSelector((state: RootState) => state.app)
     const [pinVisible, setPinVisible] = useState(false)
 
     useEffect(() => {
@@ -53,6 +55,10 @@ function RouteLayout() {
 
     return (
         <div style={{
+            ['--page-padding-x' as string]: responsive.md ? '16px' : '12px',
+            ['--page-padding-y' as string]: responsive.md ? '16px' : '12px',
+            ['--page-section-gap' as string]: responsive.md ? '16px' : '14px',
+            ['--page-bottom-extra' as string]: !responsive.md ? '4px' : '0px',
             ['--shell-bar-bg' as string]: `color-mix(in srgb, ${token.colorBgContainer} 72%, transparent)`,
             ['--shell-bar-shadow' as string]: `0 8px 24px color-mix(in srgb, ${token.colorBgMask} 12%, transparent)`,
         }}>
@@ -92,19 +98,24 @@ function RouteLayout() {
                         <div className={Styles.header} style={{
                             borderBlockEndColor: token.colorBorderSecondary
                         }}>
-                            <Layout.Header className={'bg-transparent'}>
+                            <Layout.Header
+                                className={'bg-transparent flex items-center'}
+                                style={{height: headerHeight}}
+                            >
                                 <Header collapsible={responsive.md && !responsive.lg}
                                         onCollapse={() => setCollapsed(!collapsed)}/>
                             </Layout.Header>
                         </div>
                         <Layout.Content
                             style={{
-                                paddingBottom: (!responsive.md) ? ('calc(50px + env(safe-area-inset-bottom, 0))') : 0
+                                paddingBottom: (!responsive.md) ? ('calc(56px + env(safe-area-inset-bottom, 0))') : 0,
+                                paddingTop: `calc(env(safe-area-inset-top, 0) + ${headerHeight}px)`,
                             }}
                             className={Styles.content}>
-                            <div style={{padding: responsive.md ? 16 : 12}}>
+                            <div className={Styles.contentInner}>
                                 <Outlet/>
                                 <FloatButton.Group className={'index-float-button-group'}>
+                                    {floatButtons}
                                     <FloatButton.BackTop/>
                                 </FloatButton.Group>
                             </div>

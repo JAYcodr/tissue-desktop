@@ -1,8 +1,8 @@
-import {Avatar, List, Tag} from "antd";
-import {UserOutlined} from "@ant-design/icons";
+import {List} from "antd";
 import React from "react";
-import {LazyLoadImage} from "react-lazy-load-image-component";
-import * as videoApi from "../../../../apis/video.ts";
+import {useTranslation} from "react-i18next";
+import RemoteImage from "../../../../components/RemoteImage";
+import {IMAGE_TYPES} from "../../../../constants/image";
 import type {ActorCandidate} from "./types";
 
 interface ActorResultItemProps {
@@ -11,22 +11,24 @@ interface ActorResultItemProps {
 }
 
 function ActorResultItem(props: ActorResultItemProps) {
+    const {t} = useTranslation(['search']);
     const {item, onClick} = props;
 
     return (
         <List.Item className={'cursor-pointer'} onClick={onClick}>
             <List.Item.Meta
-                avatar={item.thumb ? (
-                    <div className={'h-14 w-14 overflow-hidden rounded-full bg-black/5'}>
-                        <LazyLoadImage className={'h-full w-full object-contain'} src={videoApi.getVideoCover(item.thumb)}/>
+                avatar={(
+                    <div className={'h-14 w-14'}>
+                        <RemoteImage className={'h-full w-full'} src={item.thumb} avatar
+                                     imageType={IMAGE_TYPES.AVATAR}/>
                     </div>
-                ) : (
-                    <Avatar size={56} icon={<UserOutlined/>}>
-                        {item.name.slice(0, 1).toUpperCase()}
-                    </Avatar>
                 )}
                 title={item.name}
-                description={item.site_name ? <Tag bordered={false}>{item.site_name}</Tag> : undefined}
+                description={(item.alias && item.alias.length > 0) ? (
+                    <div>{t('search:actorResults.aliasLabel')}: {item.alias.join("，")}</div>
+                ) : (
+                    <div>{t('search:actorResults.noAlias')}</div>
+                )}
             />
         </List.Item>
     );

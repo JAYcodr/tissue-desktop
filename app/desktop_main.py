@@ -64,10 +64,13 @@ def _run_alembic() -> None:
     logger.info(f"desktop_main: alembic upgrade head completed, db={db_file}")
 
 
-@app.on_event("startup")
 def _desktop_startup() -> None:
     # Re-run migrations on every startup to catch any runtime config changes.
     _run_alembic()
+
+
+# DESKTOP-MODIFIED: ensure Alembic migrations run BEFORE app.main.on_startup (db.init)
+app.router.on_startup.insert(0, _desktop_startup)
 
 
 _API_PREFIX = os.environ.get("TISSUE_API_PREFIX", "")

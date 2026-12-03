@@ -1,9 +1,13 @@
+import secrets
 from pathlib import Path
-from sqlalchemy import create_engine, QueuePool
+from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import NullPool
 
 from app.db.models import Base, User
+from app.i18n import translate
 from app.middleware.requestvars import g
+from app.utils.logger import logger
 from app.utils.paths import get_data_dir, get_db_path
 from app.utils.security import get_password_hash
 
@@ -11,12 +15,12 @@ from app.utils.security import get_password_hash
 # _ensure_db_initialized() instead of at module-import time, so the import
 # order relative to environment variable bootstrap does not matter.
 engine = None
-SessionFactory = None
+_SessionFactory = None
 
 
 def _ensure_db_initialized():
     """Create the database engine and session factory on first use."""
-    global engine, SessionFactory
+    global engine, _SessionFactory
     if engine is not None:
         return
 
@@ -27,20 +31,27 @@ def _ensure_db_initialized():
     engine = create_engine(f'sqlite:///{db_file.as_posix()}',
                            pool_pre_ping=True,
                            echo=False,
-                           poolclass=QueuePool,
-                           pool_size=20,
-                           pool_recycle=3600,
-                           pool_timeout=30,
-                           max_overflow=10,
-                           connect_args={"timeout": 60},
+                           poolclass=NullPool,
+                           connect_args={"timeout": 60, "check_same_thread": False},
                            )
-    SessionFactory = sessionmaker(bind=engine, autocommit=False)
+    _SessionFactory = sessionmaker(bind=engine, autocommit=False)
+
+
+class _LazySessionFactory:
+    """Proxy so `from app.db import SessionFactory` works with lazy init."""
+
+    def __call__(self, *args, **kwargs):
+        _ensure_db_initialized()
+        return _SessionFactory(*args, **kwargs)
+
+
+SessionFactory = _LazySessionFactory()
 
 
 # Dependency
 def get_db():
     _ensure_db_initialized()
-    db = SessionFactory()
+    db = _SessionFactory()
     g().db = db
     try:
         yield db
@@ -51,13 +62,15 @@ def get_db():
 
 def init() -> None:
     _ensure_db_initialized()
-    with SessionFactory() as db:
+    with _SessionFactory() as db:
         user = db.query(User).filter_by(username='admin').one_or_none()
         if not user:
+            initial_password = secrets.token_urlsafe(12)
             user = User()
             user.username = 'admin'
-            user.password = get_password_hash("password")
-            user.name = "管理员"
+            user.password = get_password_hash(initial_password)
+            user.name = "Admin"
             user.is_admin = True
             db.add(user)
             db.commit()
+            logger.warning(translate('log.db.initial_admin_created', {'initial_password': initial_password}))
