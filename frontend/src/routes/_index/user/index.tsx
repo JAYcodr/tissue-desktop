@@ -1,5 +1,5 @@
-import {Space} from "antd";
 // DESKTOP-MODIFIED: 原上游目录名 "-components " 含尾部空格，Windows 无法 checkout，已重命名为 "-components"
+import {Space} from "antd";
 import UserInfo from "./-components/info.tsx";
 import UserList from "./-components/user.tsx";
 import ApiKeyPanel from "./-components/apiKey.tsx";
@@ -16,7 +16,7 @@ function User() {
     const {userInfo} = useSelector((state: RootState) => state.auth)
 
     return (
-        <Space direction={'vertical'} style={{width: '100%'}}>
+        <Space orientation={'vertical'} style={{width: '100%'}}>
             <UserInfo/>
             {userInfo?.is_admin && (
                 <UserList/>

@@ -10,37 +10,36 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteRouteImport } from './routes/_index/route'
-import { Route as LoginIndexRouteImport } from './routes/login/index'
 import { Route as IndexIndexRouteImport } from './routes/_index/index'
 import { Route as IndexSettingRouteRouteImport } from './routes/_index/setting/route'
-import { Route as IndexVideoIndexRouteImport } from './routes/_index/video/index'
-import { Route as IndexUserIndexRouteImport } from './routes/_index/user/index'
-import { Route as IndexSubscribeIndexRouteImport } from './routes/_index/subscribe/index'
-import { Route as IndexSiteIndexRouteImport } from './routes/_index/site/index'
-import { Route as IndexSettingIndexRouteImport } from './routes/_index/setting/index'
-import { Route as IndexSearchIndexRouteImport } from './routes/_index/search/index'
-import { Route as IndexScheduleIndexRouteImport } from './routes/_index/schedule/index'
-import { Route as IndexMenuIndexRouteImport } from './routes/_index/menu/index'
-import { Route as IndexHomeIndexRouteImport } from './routes/_index/home/index'
-import { Route as IndexHistoryIndexRouteImport } from './routes/_index/history/index'
-import { Route as IndexFileIndexRouteImport } from './routes/_index/file/index'
-import { Route as IndexDownloadIndexRouteImport } from './routes/_index/download/index'
-import { Route as IndexActorIndexRouteImport } from './routes/_index/actor/index'
+import { Route as LoginIndexRouteImport } from './routes/login/index'
 import { Route as IndexAboutIndexRouteImport } from './routes/_index/about/index'
-import { Route as IndexSettingNotifyRouteImport } from './routes/_index/setting/notify'
-import { Route as IndexSettingFileRouteImport } from './routes/_index/setting/file'
-import { Route as IndexSettingDownloadRouteImport } from './routes/_index/setting/download'
-import { Route as IndexSettingCookiecloudRouteImport } from './routes/_index/setting/cookiecloud'
-import { Route as IndexSettingAppRouteImport } from './routes/_index/setting/app'
+import { Route as IndexActorFavoriteIndexRouteImport } from './routes/_index/actor-favorite/index'
+import { Route as IndexActorIndexRouteImport } from './routes/_index/actor/index'
+import { Route as IndexDownloadIndexRouteImport } from './routes/_index/download/index'
+import { Route as IndexFileIndexRouteImport } from './routes/_index/file/index'
+import { Route as IndexHistoryIndexRouteImport } from './routes/_index/history/index'
+import { Route as IndexHomeIndexRouteImport } from './routes/_index/home/index'
 import { Route as IndexHomeDetailRouteImport } from './routes/_index/home/detail'
+import { Route as IndexMenuIndexRouteImport } from './routes/_index/menu/index'
+import { Route as IndexScheduleIndexRouteImport } from './routes/_index/schedule/index'
+import { Route as IndexSearchIndexRouteImport } from './routes/_index/search/index'
+import { Route as IndexSettingIndexRouteImport } from './routes/_index/setting/index'
+import { Route as IndexSettingCookiecloudRouteImport } from './routes/_index/setting/cookiecloud'
+import { Route as IndexSettingCrawlerRouteImport } from './routes/_index/setting/crawler'
+import { Route as IndexSettingDownloadRouteImport } from './routes/_index/setting/download'
+import { Route as IndexSettingFileRouteImport } from './routes/_index/setting/file'
+import { Route as IndexSettingLibraryRouteImport } from './routes/_index/setting/library'
+import { Route as IndexSettingNotifyRouteImport } from './routes/_index/setting/notify'
+import { Route as IndexSettingTextProcessingRouteImport } from './routes/_index/setting/text-processing'
+import { Route as IndexSiteIndexRouteImport } from './routes/_index/site/index'
+import { Route as IndexSitePriorityRouteImport } from './routes/_index/site/priority'
+import { Route as IndexSubscribeIndexRouteImport } from './routes/_index/subscribe/index'
+import { Route as IndexUserIndexRouteImport } from './routes/_index/user/index'
+import { Route as IndexVideoIndexRouteImport } from './routes/_index/video/index'
 
 const IndexRouteRoute = IndexRouteRouteImport.update({
   id: '/_index',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LoginIndexRoute = LoginIndexRouteImport.update({
-  id: '/login/',
-  path: '/login/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IndexIndexRoute = IndexIndexRouteImport.update({
@@ -53,64 +52,19 @@ const IndexSettingRouteRoute = IndexSettingRouteRouteImport.update({
   path: '/setting',
   getParentRoute: () => IndexRouteRoute,
 } as any)
-const IndexVideoIndexRoute = IndexVideoIndexRouteImport.update({
-  id: '/video/',
-  path: '/video/',
+const LoginIndexRoute = LoginIndexRouteImport.update({
+  id: '/login/',
+  path: '/login/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IndexAboutIndexRoute = IndexAboutIndexRouteImport.update({
+  id: '/about/',
+  path: '/about/',
   getParentRoute: () => IndexRouteRoute,
 } as any)
-const IndexUserIndexRoute = IndexUserIndexRouteImport.update({
-  id: '/user/',
-  path: '/user/',
-  getParentRoute: () => IndexRouteRoute,
-} as any)
-const IndexSubscribeIndexRoute = IndexSubscribeIndexRouteImport.update({
-  id: '/subscribe/',
-  path: '/subscribe/',
-  getParentRoute: () => IndexRouteRoute,
-} as any)
-const IndexSiteIndexRoute = IndexSiteIndexRouteImport.update({
-  id: '/site/',
-  path: '/site/',
-  getParentRoute: () => IndexRouteRoute,
-} as any)
-const IndexSettingIndexRoute = IndexSettingIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => IndexSettingRouteRoute,
-} as any)
-const IndexSearchIndexRoute = IndexSearchIndexRouteImport.update({
-  id: '/search/',
-  path: '/search/',
-  getParentRoute: () => IndexRouteRoute,
-} as any)
-const IndexScheduleIndexRoute = IndexScheduleIndexRouteImport.update({
-  id: '/schedule/',
-  path: '/schedule/',
-  getParentRoute: () => IndexRouteRoute,
-} as any)
-const IndexMenuIndexRoute = IndexMenuIndexRouteImport.update({
-  id: '/menu/',
-  path: '/menu/',
-  getParentRoute: () => IndexRouteRoute,
-} as any)
-const IndexHomeIndexRoute = IndexHomeIndexRouteImport.update({
-  id: '/home/',
-  path: '/home/',
-  getParentRoute: () => IndexRouteRoute,
-} as any)
-const IndexHistoryIndexRoute = IndexHistoryIndexRouteImport.update({
-  id: '/history/',
-  path: '/history/',
-  getParentRoute: () => IndexRouteRoute,
-} as any)
-const IndexFileIndexRoute = IndexFileIndexRouteImport.update({
-  id: '/file/',
-  path: '/file/',
-  getParentRoute: () => IndexRouteRoute,
-} as any)
-const IndexDownloadIndexRoute = IndexDownloadIndexRouteImport.update({
-  id: '/download/',
-  path: '/download/',
+const IndexActorFavoriteIndexRoute = IndexActorFavoriteIndexRouteImport.update({
+  id: '/actor-favorite/',
+  path: '/actor-favorite/',
   getParentRoute: () => IndexRouteRoute,
 } as any)
 const IndexActorIndexRoute = IndexActorIndexRouteImport.update({
@@ -118,24 +72,49 @@ const IndexActorIndexRoute = IndexActorIndexRouteImport.update({
   path: '/actor/',
   getParentRoute: () => IndexRouteRoute,
 } as any)
-const IndexAboutIndexRoute = IndexAboutIndexRouteImport.update({
-  id: '/about/',
-  path: '/about/',
+const IndexDownloadIndexRoute = IndexDownloadIndexRouteImport.update({
+  id: '/download/',
+  path: '/download/',
   getParentRoute: () => IndexRouteRoute,
 } as any)
-const IndexSettingNotifyRoute = IndexSettingNotifyRouteImport.update({
-  id: '/notify',
-  path: '/notify',
-  getParentRoute: () => IndexSettingRouteRoute,
+const IndexFileIndexRoute = IndexFileIndexRouteImport.update({
+  id: '/file/',
+  path: '/file/',
+  getParentRoute: () => IndexRouteRoute,
 } as any)
-const IndexSettingFileRoute = IndexSettingFileRouteImport.update({
-  id: '/file',
-  path: '/file',
-  getParentRoute: () => IndexSettingRouteRoute,
+const IndexHistoryIndexRoute = IndexHistoryIndexRouteImport.update({
+  id: '/history/',
+  path: '/history/',
+  getParentRoute: () => IndexRouteRoute,
 } as any)
-const IndexSettingDownloadRoute = IndexSettingDownloadRouteImport.update({
-  id: '/download',
-  path: '/download',
+const IndexHomeIndexRoute = IndexHomeIndexRouteImport.update({
+  id: '/home/',
+  path: '/home/',
+  getParentRoute: () => IndexRouteRoute,
+} as any)
+const IndexHomeDetailRoute = IndexHomeDetailRouteImport.update({
+  id: '/home/detail',
+  path: '/home/detail',
+  getParentRoute: () => IndexRouteRoute,
+} as any)
+const IndexMenuIndexRoute = IndexMenuIndexRouteImport.update({
+  id: '/menu/',
+  path: '/menu/',
+  getParentRoute: () => IndexRouteRoute,
+} as any)
+const IndexScheduleIndexRoute = IndexScheduleIndexRouteImport.update({
+  id: '/schedule/',
+  path: '/schedule/',
+  getParentRoute: () => IndexRouteRoute,
+} as any)
+const IndexSearchIndexRoute = IndexSearchIndexRouteImport.update({
+  id: '/search/',
+  path: '/search/',
+  getParentRoute: () => IndexRouteRoute,
+} as any)
+const IndexSettingIndexRoute = IndexSettingIndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => IndexSettingRouteRoute,
 } as any)
 const IndexSettingCookiecloudRoute = IndexSettingCookiecloudRouteImport.update({
@@ -143,52 +122,106 @@ const IndexSettingCookiecloudRoute = IndexSettingCookiecloudRouteImport.update({
   path: '/cookiecloud',
   getParentRoute: () => IndexSettingRouteRoute,
 } as any)
-const IndexSettingAppRoute = IndexSettingAppRouteImport.update({
-  id: '/app',
-  path: '/app',
+const IndexSettingCrawlerRoute = IndexSettingCrawlerRouteImport.update({
+  id: '/crawler',
+  path: '/crawler',
   getParentRoute: () => IndexSettingRouteRoute,
 } as any)
-const IndexHomeDetailRoute = IndexHomeDetailRouteImport.update({
-  id: '/home/detail',
-  path: '/home/detail',
+const IndexSettingDownloadRoute = IndexSettingDownloadRouteImport.update({
+  id: '/download',
+  path: '/download',
+  getParentRoute: () => IndexSettingRouteRoute,
+} as any)
+const IndexSettingFileRoute = IndexSettingFileRouteImport.update({
+  id: '/file',
+  path: '/file',
+  getParentRoute: () => IndexSettingRouteRoute,
+} as any)
+const IndexSettingLibraryRoute = IndexSettingLibraryRouteImport.update({
+  id: '/library',
+  path: '/library',
+  getParentRoute: () => IndexSettingRouteRoute,
+} as any)
+const IndexSettingNotifyRoute = IndexSettingNotifyRouteImport.update({
+  id: '/notify',
+  path: '/notify',
+  getParentRoute: () => IndexSettingRouteRoute,
+} as any)
+const IndexSettingTextProcessingRoute =
+  IndexSettingTextProcessingRouteImport.update({
+    id: '/text-processing',
+    path: '/text-processing',
+    getParentRoute: () => IndexSettingRouteRoute,
+  } as any)
+const IndexSiteIndexRoute = IndexSiteIndexRouteImport.update({
+  id: '/site/',
+  path: '/site/',
+  getParentRoute: () => IndexRouteRoute,
+} as any)
+const IndexSitePriorityRoute = IndexSitePriorityRouteImport.update({
+  id: '/site/priority',
+  path: '/site/priority',
+  getParentRoute: () => IndexRouteRoute,
+} as any)
+const IndexSubscribeIndexRoute = IndexSubscribeIndexRouteImport.update({
+  id: '/subscribe/',
+  path: '/subscribe/',
+  getParentRoute: () => IndexRouteRoute,
+} as any)
+const IndexUserIndexRoute = IndexUserIndexRouteImport.update({
+  id: '/user/',
+  path: '/user/',
+  getParentRoute: () => IndexRouteRoute,
+} as any)
+const IndexVideoIndexRoute = IndexVideoIndexRouteImport.update({
+  id: '/video/',
+  path: '/video/',
   getParentRoute: () => IndexRouteRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/setting': typeof IndexSettingRouteRouteWithChildren
   '/': typeof IndexIndexRoute
-  '/login': typeof LoginIndexRoute
+  '/setting': typeof IndexSettingRouteRouteWithChildren
+  '/login/': typeof LoginIndexRoute
   '/home/detail': typeof IndexHomeDetailRoute
-  '/setting/app': typeof IndexSettingAppRoute
   '/setting/cookiecloud': typeof IndexSettingCookiecloudRoute
+  '/setting/crawler': typeof IndexSettingCrawlerRoute
   '/setting/download': typeof IndexSettingDownloadRoute
   '/setting/file': typeof IndexSettingFileRoute
+  '/setting/library': typeof IndexSettingLibraryRoute
   '/setting/notify': typeof IndexSettingNotifyRoute
-  '/about': typeof IndexAboutIndexRoute
-  '/actor': typeof IndexActorIndexRoute
-  '/download': typeof IndexDownloadIndexRoute
-  '/file': typeof IndexFileIndexRoute
-  '/history': typeof IndexHistoryIndexRoute
-  '/home': typeof IndexHomeIndexRoute
-  '/menu': typeof IndexMenuIndexRoute
-  '/schedule': typeof IndexScheduleIndexRoute
-  '/search': typeof IndexSearchIndexRoute
+  '/setting/text-processing': typeof IndexSettingTextProcessingRoute
+  '/site/priority': typeof IndexSitePriorityRoute
+  '/about/': typeof IndexAboutIndexRoute
+  '/actor-favorite/': typeof IndexActorFavoriteIndexRoute
+  '/actor/': typeof IndexActorIndexRoute
+  '/download/': typeof IndexDownloadIndexRoute
+  '/file/': typeof IndexFileIndexRoute
+  '/history/': typeof IndexHistoryIndexRoute
+  '/home/': typeof IndexHomeIndexRoute
+  '/menu/': typeof IndexMenuIndexRoute
+  '/schedule/': typeof IndexScheduleIndexRoute
+  '/search/': typeof IndexSearchIndexRoute
   '/setting/': typeof IndexSettingIndexRoute
-  '/site': typeof IndexSiteIndexRoute
-  '/subscribe': typeof IndexSubscribeIndexRoute
-  '/user': typeof IndexUserIndexRoute
-  '/video': typeof IndexVideoIndexRoute
+  '/site/': typeof IndexSiteIndexRoute
+  '/subscribe/': typeof IndexSubscribeIndexRoute
+  '/user/': typeof IndexUserIndexRoute
+  '/video/': typeof IndexVideoIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexIndexRoute
   '/login': typeof LoginIndexRoute
   '/home/detail': typeof IndexHomeDetailRoute
-  '/setting/app': typeof IndexSettingAppRoute
   '/setting/cookiecloud': typeof IndexSettingCookiecloudRoute
+  '/setting/crawler': typeof IndexSettingCrawlerRoute
   '/setting/download': typeof IndexSettingDownloadRoute
   '/setting/file': typeof IndexSettingFileRoute
+  '/setting/library': typeof IndexSettingLibraryRoute
   '/setting/notify': typeof IndexSettingNotifyRoute
+  '/setting/text-processing': typeof IndexSettingTextProcessingRoute
+  '/site/priority': typeof IndexSitePriorityRoute
   '/about': typeof IndexAboutIndexRoute
+  '/actor-favorite': typeof IndexActorFavoriteIndexRoute
   '/actor': typeof IndexActorIndexRoute
   '/download': typeof IndexDownloadIndexRoute
   '/file': typeof IndexFileIndexRoute
@@ -210,12 +243,16 @@ export interface FileRoutesById {
   '/_index/': typeof IndexIndexRoute
   '/login/': typeof LoginIndexRoute
   '/_index/home/detail': typeof IndexHomeDetailRoute
-  '/_index/setting/app': typeof IndexSettingAppRoute
   '/_index/setting/cookiecloud': typeof IndexSettingCookiecloudRoute
+  '/_index/setting/crawler': typeof IndexSettingCrawlerRoute
   '/_index/setting/download': typeof IndexSettingDownloadRoute
   '/_index/setting/file': typeof IndexSettingFileRoute
+  '/_index/setting/library': typeof IndexSettingLibraryRoute
   '/_index/setting/notify': typeof IndexSettingNotifyRoute
+  '/_index/setting/text-processing': typeof IndexSettingTextProcessingRoute
+  '/_index/site/priority': typeof IndexSitePriorityRoute
   '/_index/about/': typeof IndexAboutIndexRoute
+  '/_index/actor-favorite/': typeof IndexActorFavoriteIndexRoute
   '/_index/actor/': typeof IndexActorIndexRoute
   '/_index/download/': typeof IndexDownloadIndexRoute
   '/_index/file/': typeof IndexFileIndexRoute
@@ -233,40 +270,48 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    | '/setting'
     | '/'
-    | '/login'
+    | '/setting'
+    | '/login/'
     | '/home/detail'
-    | '/setting/app'
     | '/setting/cookiecloud'
+    | '/setting/crawler'
     | '/setting/download'
     | '/setting/file'
+    | '/setting/library'
     | '/setting/notify'
-    | '/about'
-    | '/actor'
-    | '/download'
-    | '/file'
-    | '/history'
-    | '/home'
-    | '/menu'
-    | '/schedule'
-    | '/search'
+    | '/setting/text-processing'
+    | '/site/priority'
+    | '/about/'
+    | '/actor-favorite/'
+    | '/actor/'
+    | '/download/'
+    | '/file/'
+    | '/history/'
+    | '/home/'
+    | '/menu/'
+    | '/schedule/'
+    | '/search/'
     | '/setting/'
-    | '/site'
-    | '/subscribe'
-    | '/user'
-    | '/video'
+    | '/site/'
+    | '/subscribe/'
+    | '/user/'
+    | '/video/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/login'
     | '/home/detail'
-    | '/setting/app'
     | '/setting/cookiecloud'
+    | '/setting/crawler'
     | '/setting/download'
     | '/setting/file'
+    | '/setting/library'
     | '/setting/notify'
+    | '/setting/text-processing'
+    | '/site/priority'
     | '/about'
+    | '/actor-favorite'
     | '/actor'
     | '/download'
     | '/file'
@@ -287,12 +332,16 @@ export interface FileRouteTypes {
     | '/_index/'
     | '/login/'
     | '/_index/home/detail'
-    | '/_index/setting/app'
     | '/_index/setting/cookiecloud'
+    | '/_index/setting/crawler'
     | '/_index/setting/download'
     | '/_index/setting/file'
+    | '/_index/setting/library'
     | '/_index/setting/notify'
+    | '/_index/setting/text-processing'
+    | '/_index/site/priority'
     | '/_index/about/'
+    | '/_index/actor-favorite/'
     | '/_index/actor/'
     | '/_index/download/'
     | '/_index/file/'
@@ -318,15 +367,8 @@ declare module '@tanstack/react-router' {
     '/_index': {
       id: '/_index'
       path: ''
-      fullPath: ''
+      fullPath: '/'
       preLoaderRoute: typeof IndexRouteRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/login/': {
-      id: '/login/'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_index/': {
@@ -343,32 +385,88 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexSettingRouteRouteImport
       parentRoute: typeof IndexRouteRoute
     }
-    '/_index/video/': {
-      id: '/_index/video/'
-      path: '/video'
-      fullPath: '/video'
-      preLoaderRoute: typeof IndexVideoIndexRouteImport
+    '/login/': {
+      id: '/login/'
+      path: '/login'
+      fullPath: '/login/'
+      preLoaderRoute: typeof LoginIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_index/about/': {
+      id: '/_index/about/'
+      path: '/about'
+      fullPath: '/about/'
+      preLoaderRoute: typeof IndexAboutIndexRouteImport
       parentRoute: typeof IndexRouteRoute
     }
-    '/_index/user/': {
-      id: '/_index/user/'
-      path: '/user'
-      fullPath: '/user'
-      preLoaderRoute: typeof IndexUserIndexRouteImport
+    '/_index/actor-favorite/': {
+      id: '/_index/actor-favorite/'
+      path: '/actor-favorite'
+      fullPath: '/actor-favorite/'
+      preLoaderRoute: typeof IndexActorFavoriteIndexRouteImport
       parentRoute: typeof IndexRouteRoute
     }
-    '/_index/subscribe/': {
-      id: '/_index/subscribe/'
-      path: '/subscribe'
-      fullPath: '/subscribe'
-      preLoaderRoute: typeof IndexSubscribeIndexRouteImport
+    '/_index/actor/': {
+      id: '/_index/actor/'
+      path: '/actor'
+      fullPath: '/actor/'
+      preLoaderRoute: typeof IndexActorIndexRouteImport
       parentRoute: typeof IndexRouteRoute
     }
-    '/_index/site/': {
-      id: '/_index/site/'
-      path: '/site'
-      fullPath: '/site'
-      preLoaderRoute: typeof IndexSiteIndexRouteImport
+    '/_index/download/': {
+      id: '/_index/download/'
+      path: '/download'
+      fullPath: '/download/'
+      preLoaderRoute: typeof IndexDownloadIndexRouteImport
+      parentRoute: typeof IndexRouteRoute
+    }
+    '/_index/file/': {
+      id: '/_index/file/'
+      path: '/file'
+      fullPath: '/file/'
+      preLoaderRoute: typeof IndexFileIndexRouteImport
+      parentRoute: typeof IndexRouteRoute
+    }
+    '/_index/history/': {
+      id: '/_index/history/'
+      path: '/history'
+      fullPath: '/history/'
+      preLoaderRoute: typeof IndexHistoryIndexRouteImport
+      parentRoute: typeof IndexRouteRoute
+    }
+    '/_index/home/': {
+      id: '/_index/home/'
+      path: '/home'
+      fullPath: '/home/'
+      preLoaderRoute: typeof IndexHomeIndexRouteImport
+      parentRoute: typeof IndexRouteRoute
+    }
+    '/_index/home/detail': {
+      id: '/_index/home/detail'
+      path: '/home/detail'
+      fullPath: '/home/detail'
+      preLoaderRoute: typeof IndexHomeDetailRouteImport
+      parentRoute: typeof IndexRouteRoute
+    }
+    '/_index/menu/': {
+      id: '/_index/menu/'
+      path: '/menu'
+      fullPath: '/menu/'
+      preLoaderRoute: typeof IndexMenuIndexRouteImport
+      parentRoute: typeof IndexRouteRoute
+    }
+    '/_index/schedule/': {
+      id: '/_index/schedule/'
+      path: '/schedule'
+      fullPath: '/schedule/'
+      preLoaderRoute: typeof IndexScheduleIndexRouteImport
+      parentRoute: typeof IndexRouteRoute
+    }
+    '/_index/search/': {
+      id: '/_index/search/'
+      path: '/search'
+      fullPath: '/search/'
+      preLoaderRoute: typeof IndexSearchIndexRouteImport
       parentRoute: typeof IndexRouteRoute
     }
     '/_index/setting/': {
@@ -378,81 +476,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexSettingIndexRouteImport
       parentRoute: typeof IndexSettingRouteRoute
     }
-    '/_index/search/': {
-      id: '/_index/search/'
-      path: '/search'
-      fullPath: '/search'
-      preLoaderRoute: typeof IndexSearchIndexRouteImport
-      parentRoute: typeof IndexRouteRoute
-    }
-    '/_index/schedule/': {
-      id: '/_index/schedule/'
-      path: '/schedule'
-      fullPath: '/schedule'
-      preLoaderRoute: typeof IndexScheduleIndexRouteImport
-      parentRoute: typeof IndexRouteRoute
-    }
-    '/_index/menu/': {
-      id: '/_index/menu/'
-      path: '/menu'
-      fullPath: '/menu'
-      preLoaderRoute: typeof IndexMenuIndexRouteImport
-      parentRoute: typeof IndexRouteRoute
-    }
-    '/_index/home/': {
-      id: '/_index/home/'
-      path: '/home'
-      fullPath: '/home'
-      preLoaderRoute: typeof IndexHomeIndexRouteImport
-      parentRoute: typeof IndexRouteRoute
-    }
-    '/_index/history/': {
-      id: '/_index/history/'
-      path: '/history'
-      fullPath: '/history'
-      preLoaderRoute: typeof IndexHistoryIndexRouteImport
-      parentRoute: typeof IndexRouteRoute
-    }
-    '/_index/file/': {
-      id: '/_index/file/'
-      path: '/file'
-      fullPath: '/file'
-      preLoaderRoute: typeof IndexFileIndexRouteImport
-      parentRoute: typeof IndexRouteRoute
-    }
-    '/_index/download/': {
-      id: '/_index/download/'
-      path: '/download'
-      fullPath: '/download'
-      preLoaderRoute: typeof IndexDownloadIndexRouteImport
-      parentRoute: typeof IndexRouteRoute
-    }
-    '/_index/actor/': {
-      id: '/_index/actor/'
-      path: '/actor'
-      fullPath: '/actor'
-      preLoaderRoute: typeof IndexActorIndexRouteImport
-      parentRoute: typeof IndexRouteRoute
-    }
-    '/_index/about/': {
-      id: '/_index/about/'
-      path: '/about'
-      fullPath: '/about'
-      preLoaderRoute: typeof IndexAboutIndexRouteImport
-      parentRoute: typeof IndexRouteRoute
-    }
-    '/_index/setting/notify': {
-      id: '/_index/setting/notify'
-      path: '/notify'
-      fullPath: '/setting/notify'
-      preLoaderRoute: typeof IndexSettingNotifyRouteImport
+    '/_index/setting/cookiecloud': {
+      id: '/_index/setting/cookiecloud'
+      path: '/cookiecloud'
+      fullPath: '/setting/cookiecloud'
+      preLoaderRoute: typeof IndexSettingCookiecloudRouteImport
       parentRoute: typeof IndexSettingRouteRoute
     }
-    '/_index/setting/file': {
-      id: '/_index/setting/file'
-      path: '/file'
-      fullPath: '/setting/file'
-      preLoaderRoute: typeof IndexSettingFileRouteImport
+    '/_index/setting/crawler': {
+      id: '/_index/setting/crawler'
+      path: '/crawler'
+      fullPath: '/setting/crawler'
+      preLoaderRoute: typeof IndexSettingCrawlerRouteImport
       parentRoute: typeof IndexSettingRouteRoute
     }
     '/_index/setting/download': {
@@ -462,45 +497,91 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexSettingDownloadRouteImport
       parentRoute: typeof IndexSettingRouteRoute
     }
-    '/_index/setting/cookiecloud': {
-      id: '/_index/setting/cookiecloud'
-      path: '/cookiecloud'
-      fullPath: '/setting/cookiecloud'
-      preLoaderRoute: typeof IndexSettingCookiecloudRouteImport
+    '/_index/setting/file': {
+      id: '/_index/setting/file'
+      path: '/file'
+      fullPath: '/setting/file'
+      preLoaderRoute: typeof IndexSettingFileRouteImport
       parentRoute: typeof IndexSettingRouteRoute
     }
-    '/_index/setting/app': {
-      id: '/_index/setting/app'
-      path: '/app'
-      fullPath: '/setting/app'
-      preLoaderRoute: typeof IndexSettingAppRouteImport
+    '/_index/setting/library': {
+      id: '/_index/setting/library'
+      path: '/library'
+      fullPath: '/setting/library'
+      preLoaderRoute: typeof IndexSettingLibraryRouteImport
       parentRoute: typeof IndexSettingRouteRoute
     }
-    '/_index/home/detail': {
-      id: '/_index/home/detail'
-      path: '/home/detail'
-      fullPath: '/home/detail'
-      preLoaderRoute: typeof IndexHomeDetailRouteImport
+    '/_index/setting/notify': {
+      id: '/_index/setting/notify'
+      path: '/notify'
+      fullPath: '/setting/notify'
+      preLoaderRoute: typeof IndexSettingNotifyRouteImport
+      parentRoute: typeof IndexSettingRouteRoute
+    }
+    '/_index/setting/text-processing': {
+      id: '/_index/setting/text-processing'
+      path: '/text-processing'
+      fullPath: '/setting/text-processing'
+      preLoaderRoute: typeof IndexSettingTextProcessingRouteImport
+      parentRoute: typeof IndexSettingRouteRoute
+    }
+    '/_index/site/': {
+      id: '/_index/site/'
+      path: '/site'
+      fullPath: '/site/'
+      preLoaderRoute: typeof IndexSiteIndexRouteImport
+      parentRoute: typeof IndexRouteRoute
+    }
+    '/_index/site/priority': {
+      id: '/_index/site/priority'
+      path: '/site/priority'
+      fullPath: '/site/priority'
+      preLoaderRoute: typeof IndexSitePriorityRouteImport
+      parentRoute: typeof IndexRouteRoute
+    }
+    '/_index/subscribe/': {
+      id: '/_index/subscribe/'
+      path: '/subscribe'
+      fullPath: '/subscribe/'
+      preLoaderRoute: typeof IndexSubscribeIndexRouteImport
+      parentRoute: typeof IndexRouteRoute
+    }
+    '/_index/user/': {
+      id: '/_index/user/'
+      path: '/user'
+      fullPath: '/user/'
+      preLoaderRoute: typeof IndexUserIndexRouteImport
+      parentRoute: typeof IndexRouteRoute
+    }
+    '/_index/video/': {
+      id: '/_index/video/'
+      path: '/video'
+      fullPath: '/video/'
+      preLoaderRoute: typeof IndexVideoIndexRouteImport
       parentRoute: typeof IndexRouteRoute
     }
   }
 }
 
 interface IndexSettingRouteRouteChildren {
-  IndexSettingAppRoute: typeof IndexSettingAppRoute
   IndexSettingCookiecloudRoute: typeof IndexSettingCookiecloudRoute
+  IndexSettingCrawlerRoute: typeof IndexSettingCrawlerRoute
   IndexSettingDownloadRoute: typeof IndexSettingDownloadRoute
   IndexSettingFileRoute: typeof IndexSettingFileRoute
+  IndexSettingLibraryRoute: typeof IndexSettingLibraryRoute
   IndexSettingNotifyRoute: typeof IndexSettingNotifyRoute
+  IndexSettingTextProcessingRoute: typeof IndexSettingTextProcessingRoute
   IndexSettingIndexRoute: typeof IndexSettingIndexRoute
 }
 
 const IndexSettingRouteRouteChildren: IndexSettingRouteRouteChildren = {
-  IndexSettingAppRoute: IndexSettingAppRoute,
   IndexSettingCookiecloudRoute: IndexSettingCookiecloudRoute,
+  IndexSettingCrawlerRoute: IndexSettingCrawlerRoute,
   IndexSettingDownloadRoute: IndexSettingDownloadRoute,
   IndexSettingFileRoute: IndexSettingFileRoute,
+  IndexSettingLibraryRoute: IndexSettingLibraryRoute,
   IndexSettingNotifyRoute: IndexSettingNotifyRoute,
+  IndexSettingTextProcessingRoute: IndexSettingTextProcessingRoute,
   IndexSettingIndexRoute: IndexSettingIndexRoute,
 }
 
@@ -511,7 +592,9 @@ interface IndexRouteRouteChildren {
   IndexSettingRouteRoute: typeof IndexSettingRouteRouteWithChildren
   IndexIndexRoute: typeof IndexIndexRoute
   IndexHomeDetailRoute: typeof IndexHomeDetailRoute
+  IndexSitePriorityRoute: typeof IndexSitePriorityRoute
   IndexAboutIndexRoute: typeof IndexAboutIndexRoute
+  IndexActorFavoriteIndexRoute: typeof IndexActorFavoriteIndexRoute
   IndexActorIndexRoute: typeof IndexActorIndexRoute
   IndexDownloadIndexRoute: typeof IndexDownloadIndexRoute
   IndexFileIndexRoute: typeof IndexFileIndexRoute
@@ -530,7 +613,9 @@ const IndexRouteRouteChildren: IndexRouteRouteChildren = {
   IndexSettingRouteRoute: IndexSettingRouteRouteWithChildren,
   IndexIndexRoute: IndexIndexRoute,
   IndexHomeDetailRoute: IndexHomeDetailRoute,
+  IndexSitePriorityRoute: IndexSitePriorityRoute,
   IndexAboutIndexRoute: IndexAboutIndexRoute,
+  IndexActorFavoriteIndexRoute: IndexActorFavoriteIndexRoute,
   IndexActorIndexRoute: IndexActorIndexRoute,
   IndexDownloadIndexRoute: IndexDownloadIndexRoute,
   IndexFileIndexRoute: IndexFileIndexRoute,

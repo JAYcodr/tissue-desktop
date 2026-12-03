@@ -1,5 +1,7 @@
+import errno
 import os
 import shutil
+from pathlib import Path
 from typing import List, Optional
 
 from cachetools import cached, LRUCache
@@ -10,10 +12,17 @@ from app import utils
 from app.db import get_db
 from app.db.models import History
 from app.exception import BizException
-from app.schema import VideoList, VideoDetail, Setting, VideoNotify
+from app.exception.codes import ErrorCode
+from app.i18n import translate
+from app.integrations.notifications.manager import notification_manager
+from app.schema.notification import VideoSavedPayload
+from app.schema.setting import Setting
+from app.schema.video import VideoDetail, VideoList
 from app.service.base import BaseService
+from app.service.text_processing import text_processing_service
+from app.service.resource import ResourceService
 from app.service.spider import SpiderService
-from app.utils import nfo, spider, num_parser, cache, notify
+from app.utils import cache, nfo, num_parser
 from app.utils.image import save_images
 from app.utils.logger import logger
 
@@ -26,24 +35,26 @@ video_cache = LRUCache(maxsize=1)
 
 
 class VideoService(BaseService):
-
     subtitle_formats = {'.ass', '.srt'}
 
     @cached(cache=video_cache, key=lambda self: 'videos')
     def get_videos(self) -> List[VideoList]:
-        setting = Setting().app
+        setting = Setting().library
         video_paths = []
         for root, _, files in os.walk(setting.video_path):
             for file in files:
                 path = os.path.join(root, file)
                 _, ext_name = os.path.splitext(path)
-                size = os.stat(path).st_size
+                file_stat = os.stat(path)
 
-                if ext_name in setting.video_format.split(',') and size > (setting.video_size_minimum * 1024 * 1024):
-                    video_paths.append(path)
+                if ext_name in setting.video_format.split(',') and file_stat.st_size > (
+                        setting.video_size_minimum * 1024 * 1024):
+                    video_paths.append((file_stat.st_mtime, path))
+
+        video_paths.sort(reverse=True)
 
         videos = []
-        for path in video_paths:
+        for _, path in video_paths:
             video = nfo.get_basic(path, include_actor=True)
             if not video:
                 video = VideoList(title=path.split("/")[-1], path=path)
@@ -51,7 +62,7 @@ class VideoService(BaseService):
         return videos
 
     def get_videos_force(self) -> List[VideoList]:
-        video_cache.pop('videos')
+        video_cache.pop('videos', None)
         return self.get_videos()
 
     def get_video(self, path: str) -> VideoDetail:
@@ -63,27 +74,22 @@ class VideoService(BaseService):
 
     def parse_video(self, path: str):
         if not os.path.exists(path):
-            raise BizException("视频不存在")
+            raise BizException("视频不存在", error_code=ErrorCode.VIDEO_NOT_FOUND)
         return num_parser.parse(path)
 
     def batch_parse_video(self, paths: List[str]):
         result = []
         for path in paths:
             if not os.path.exists(path):
-                raise BizException(f"视频${path}不存在")
+                raise BizException("视频不存在", error_code=ErrorCode.VIDEO_NOT_FOUND)
             result.append(num_parser.parse(path))
         return result
 
     def scrape_video(self, num: str):
         video = SpiderService(self.db).get_video_info(num)
         if not video:
-            raise BizException("未找到该番号")
-
-        cache.clean_cache_file('cover', video.cover)
-        for actor in video.actors:
-            cache.clean_cache_file('cover', actor.thumb)
-
-        return video
+            raise BizException("未找到该番号", error_code=ErrorCode.VIDEO_NUMBER_NOT_FOUND)
+        return text_processing_service.process_scraped_video(video)
 
     def save_video(self, video: VideoDetail,
                    mode: Optional[str] = None,
@@ -94,32 +100,64 @@ class VideoService(BaseService):
                 trans_mode = setting.file.trans_mode
             elif mode == 'download':
                 trans_mode = setting.download.trans_mode
+            elif mode == 'video':
+                trans_mode = 'move'
             else:
                 trans_mode = 'move'
         source_path = video.path
 
-        video_notify = VideoNotify(**video.model_dump())
-        video_notify.mode = mode
-        video_notify.trans_mode = trans_mode
-        video_notify.size = utils.convert_size(os.stat(source_path).st_size)
+        video_payload = VideoSavedPayload.model_validate({
+            'num': video.num,
+            'cover': video.cover,
+            'path': source_path,
+            'is_zh': video.is_zh,
+            'is_uncensored': video.is_uncensored,
+            'actors': video.actors,
+            'mode': mode,
+            'trans_mode': trans_mode,
+            'size': utils.convert_size(os.stat(source_path).st_size),
+        })
 
-        dest_path = self.trans(video, setting.app.video_path, trans_mode)
+        cleanup_root, protected_roots = self.get_cleanup_boundary(source_path, setting, mode)
+        dest_path = self.trans(video, setting.library.video_path, trans_mode,
+                               cleanup_root=cleanup_root, protected_roots=protected_roots)
         if dest_path != source_path:
             history = History(status=1, num=video.num, is_zh=video.is_zh, is_uncensored=video.is_uncensored,
                               source_path=source_path, dest_path=dest_path, trans_method=trans_mode)
             history.add(self.db)
             self.db.commit()
 
-            video_notify.is_success = True
-            notify.send_video(video_notify)
+            notification_manager.emit_video_saved(video_payload)
 
         video_cache.pop('videos', None)
 
-    def trans(self, video: VideoDetail, video_path: str, trans_mode: str):
+    @staticmethod
+    def get_cleanup_boundary(source_path: str, setting: Setting, mode: Optional[str]):
+        roots = {
+            'file': setting.file.path,
+            'download': setting.download.mapping_path,
+            'video': setting.library.video_path,
+        }
+        protected_roots = tuple(path for path in roots.values() if path and path.strip())
+        if mode in roots:
+            return roots[mode], protected_roots
+
+        # History retries may refer to any of the configured source directories.
+        source = Path(os.path.abspath(source_path))
+        matches = [path for path in protected_roots
+                   if source.is_relative_to(Path(os.path.abspath(path)))]
+        root = max(matches, key=lambda path: len(Path(os.path.abspath(path)).parts), default=None)
+        return root, protected_roots
+
+    def trans(self, video: VideoDetail, video_path: str, trans_mode: str, *,
+              cleanup_root: Optional[str] = None, protected_roots: tuple[str, ...] = ()):
         if not os.path.exists(video.path):
-            raise BizException('视频不存在')
+            raise BizException('视频不存在', error_code=ErrorCode.VIDEO_NOT_FOUND)
 
         subtitle_paths = self.find_subtitle_paths(video.path, video.num)
+        if subtitle_paths and not video.is_zh:
+            logger.info(translate('log.video.subtitle_detected_mark_zh', {'num': video.num}))
+            video.is_zh = True
         _, ext_name = os.path.splitext(video.path)
 
         actor_folder = (",".join(map(lambda i: i.name, video.actors[0:3])) + (
@@ -135,60 +173,84 @@ class VideoService(BaseService):
         if video.is_zh:
             video_tags.append("C")
 
-        dest_video_path = os.path.join(save_path, video.num + (f'-{"".join(video_tags)}' if video_tags else '') + ext_name)
+        video_path = os.path.join(save_path, video.num + (f'-{"".join(video_tags)}' if video_tags else '') + ext_name)
+        source_path = video.path
+        path_changed = video_path != source_path
 
-        need_transfer = dest_video_path != video.path
+        if trans_mode == 'move' and path_changed:
+            self.delete_video_meta(source_path)
 
-        if need_transfer:
-            # Step 1: always copy first — preserve source for safety
-            if os.path.exists(dest_video_path) and os.stat(dest_video_path).st_size != os.stat(video.path).st_size:
+        if path_changed:
+            if os.path.exists(video_path) and os.stat(video_path).st_size != os.stat(source_path).st_size:
                 if trans_mode == 'move':
-                    os.remove(video.path)
+                    os.remove(source_path)
             else:
-                logger.info(f"开始{'移动' if trans_mode == 'move' else '复制'}影片《{video.num}》...")
-                shutil.copy2(video.path, dest_video_path)
-                logger.info(f"{'移动' if trans_mode == 'move' else '复制'}影片完成: {dest_video_path}")
+                self.transfer_file(source_path, video_path, trans_mode, f"影片《{video.num}》")
+            self.trans_subtitles(source_path, video_path, subtitle_paths, trans_mode)
+            if trans_mode == 'move' and cleanup_root:
+                utils.remove_empty_directories(os.path.dirname(source_path), root=cleanup_root,
+                                               protected_roots=protected_roots)
 
-                # Step 2: transfer subtitles
-                self.trans_subtitles(video.path, dest_video_path, subtitle_paths, trans_mode)
-
-        # Step 3: cover & images (network/IO — may fail)
         if video.cover:
-            logger.info(f"生成封面及水印图片")
-            cover_data = SpiderService.get_video_cover(video.cover)
-            save_images(video, dest_video_path, cover_data)
+            logger.info(translate('log.video.generate_cover'))
+            cover_result = ResourceService.fetch_image_file(video.cover, 'cover')
+            if cover_result.file_path and os.path.exists(cover_result.file_path):
+                with open(cover_result.file_path, 'rb') as file:
+                    cover_data = file.read()
+                save_images(video, video_path, cover_data)
 
-        # Step 4: NFO files
-        logger.info(f"生成NFO文件")
-        new_nfo_path = nfo.get_nfo_path_by_video(dest_video_path)
+        logger.info(translate('log.video.generate_nfo'))
+        new_nfo_path = nfo.get_nfo_path_by_video(video_path)
         nfo.save(new_nfo_path, video)
         shutil.copy(new_nfo_path, os.path.join(save_path, 'movie.nfo'))
 
-        # Step 5: cleanup source — only after all operations succeeded
-        if need_transfer and trans_mode == 'move':
-            if os.path.abspath(video.path) != os.path.abspath(dest_video_path) and os.path.exists(video.path):
-                logger.info(f"移动模式：清理源文件 {video.path}")
-                self.delete_video_meta(video.path)
-                os.remove(video.path)
-                utils.remove_empty_directory(video.path)
-                logger.info(f"源文件清理完成")
+        logger.info(translate('log.video.save_completed'))
+        return video_path
 
-        logger.info(f"影片保存完成")
-        return dest_video_path
+    def transfer_file(self, source_path: str, dest_path: str, trans_mode: str, file_label: str):
+        trans_label = translate(f'transfer.mode.{trans_mode}', default=trans_mode)
+
+        try:
+            if trans_mode == 'move':
+                logger.info(translate('log.video.transfer_started', {'action': trans_label, 'label': file_label}))
+                shutil.move(source_path, dest_path)
+            elif trans_mode == 'hardlink':
+                logger.info(translate('log.video.hardlink_started', {'label': file_label}))
+                os.link(source_path, dest_path)
+            elif trans_mode == 'symlink':
+                logger.info(translate('log.video.symlink_started', {'label': file_label}))
+                os.symlink(source_path, dest_path)
+            else:
+                logger.info(translate('log.video.transfer_started', {'action': trans_label, 'label': file_label}))
+                shutil.copy(source_path, dest_path)
+        except OSError as exc:
+            if trans_mode == 'hardlink' and exc.errno == errno.EXDEV:
+                raise BizException(
+                    '硬连接仅支持同一磁盘内的目录，跨盘时请改用复制或移动',
+                    error_code=ErrorCode.VIDEO_TRANS_ACROSS_DISK_UNSUPPORTED,
+                ) from exc
+            raise
+
+        if trans_mode in {'hardlink', 'symlink'}:
+            logger.info(translate('log.video.link_created', {'label': file_label, 'action': trans_label, 'path': dest_path}))
+        else:
+            logger.info(translate('log.video.transfer_finished', {'action': trans_label, 'label': file_label, 'path': dest_path}))
 
     def delete_video(self, path):
         if not os.path.exists(path):
-            raise BizException("视频不存在")
+            raise BizException("视频不存在", error_code=ErrorCode.VIDEO_NOT_FOUND)
         self.delete_video_meta(path)
         self.delete_subtitles(path)
         os.remove(path)
-        utils.remove_empty_directory(path)
+        cleanup_root, protected_roots = self.get_cleanup_boundary(path, Setting(), 'video')
+        utils.remove_empty_directories(os.path.dirname(path), root=cleanup_root,
+                                       protected_roots=protected_roots)
 
         video_cache.pop('videos', None)
 
     def delete_video_meta(self, path):
         nfo_path = nfo.get_nfo_path_by_video(path)
-        movie_nfo_path = os.path.join(os.path.split(nfo_path)[0],'movie.nfo')
+        movie_nfo_path = os.path.join(os.path.split(nfo_path)[0], 'movie.nfo')
         exist = nfo.get_full(nfo_path)
         if exist:
             if os.path.exists(nfo_path):
@@ -198,6 +260,8 @@ class VideoService(BaseService):
             exist_path, _ = os.path.split(path)
             for item in ['poster', 'thumb', 'fanart']:
                 image = getattr(exist, item)
+                if not image:
+                    continue
                 image_path = os.path.join(exist_path, image)
                 if os.path.exists(image_path):
                     os.remove(image_path)
@@ -233,7 +297,10 @@ class VideoService(BaseService):
             if ext_matches:
                 ext_matches.sort(key=lambda p: (len(os.path.basename(p)), os.path.basename(p).lower()))
                 if len(ext_matches) > 1:
-                    logger.warning(f"影片《{video_num}》存在多个{ext_name}字幕候选，使用：{ext_matches[0]}")
+                    logger.warning(translate(
+                        'log.video.multiple_subtitle_candidates',
+                        {'num': video_num, 'ext': ext_name, 'path': ext_matches[0]},
+                    ))
                 matched_paths.append(ext_matches[0])
 
         return matched_paths
@@ -254,20 +321,18 @@ class VideoService(BaseService):
 
             if os.path.exists(dest_subtitle_path):
                 if os.stat(dest_subtitle_path).st_size != os.stat(subtitle_path).st_size:
-                    logger.warning(f"字幕文件已存在且大小不同，跳过：{dest_subtitle_path}")
+                    logger.warning(translate('log.video.subtitle_exists_size_diff', {'path': dest_subtitle_path}))
                     continue
                 if trans_mode == 'move':
                     os.remove(subtitle_path)
                 continue
 
-            if trans_mode == 'move':
-                logger.info(f"开始移动字幕：{os.path.basename(subtitle_path)}")
-                shutil.move(subtitle_path, dest_subtitle_path)
-                logger.info(f"移动字幕完成：{dest_subtitle_path}")
-            else:
-                logger.info(f"开始复制字幕：{os.path.basename(subtitle_path)}")
-                shutil.copy(subtitle_path, dest_subtitle_path)
-                logger.info(f"复制字幕完成：{dest_subtitle_path}")
+            self.transfer_file(
+                subtitle_path,
+                dest_subtitle_path,
+                trans_mode,
+                f"字幕《{os.path.basename(subtitle_path)}》"
+            )
 
     def delete_subtitles(self, video_path: str):
         folder_path = os.path.dirname(video_path)

@@ -1,12 +1,10 @@
-import React, {useEffect, useState} from "react";
-import {Col, GetProp, Row} from "antd";
-
-type ColSpan = GetProp<typeof Col, 'span'>
+import React, {useState} from "react";
+import {Col, Row} from "antd";
 
 export interface FilterField {
     dataIndex: string,
     label: string,
-    component: React.ReactElement
+    component: React.ReactElement<{ value?: unknown; onChange?: (value: unknown) => void }>
     span?: { xs?: number, md?: number, lg?: number }
 }
 

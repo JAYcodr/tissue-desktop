@@ -1,6 +1,6 @@
 {
   "name": "tissue-desktop",
-  "version": "1.0.3",
+  "version": "1.1.0",
   "private": true,
   "description": "Electron desktop wrapper for Tissue (FastAPI + React)",
   "main": "dist-electron/main/index.js",
@@ -29,5 +29,8 @@
     "electron-builder": "^24.13.3",
     "typescript": "^5.4.5",
     "wait-on": "^7.2.0"
+  },
+  "overrides": {
+    "@types/react": "^19.2.17"
   }
 }

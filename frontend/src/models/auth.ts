@@ -3,6 +3,7 @@ import {RootModel} from "./index";
 import Cookies from 'js-cookie';
 import * as api from "../apis/auth";
 import * as videoApi from "../apis/video.ts";
+import * as subscribeApi from "../apis/subscribe.ts";
 import {compare} from "compare-versions";
 import {router} from "../routes.tsx";
 
@@ -13,6 +14,7 @@ interface State {
     logging: boolean
     versions?: { current: string, latest: string, hasNew: boolean },
     videos: any[]
+    subscribes: subscribeApi.Subscribe[]
 }
 
 const REMEMBER_COOKIE_DAYS = 365
@@ -24,6 +26,7 @@ export const auth = createModel<RootModel>()({
         logging: false,
         version: undefined,
         videos: [],
+        subscribes: [],
     } as State,
     reducers: {
         setLogging(state, payload: boolean) {
@@ -41,6 +44,9 @@ export const auth = createModel<RootModel>()({
         setVideos(state, payload: any | undefined) {
             return {...state, videos: payload}
         },
+        setSubscribes(state, payload: subscribeApi.Subscribe[]) {
+            return {...state, subscribes: payload}
+        },
     },
     effects: (dispatch) => ({
         async login(params: { username: string, password: string, remember: boolean }) {
@@ -50,11 +56,7 @@ export const auth = createModel<RootModel>()({
                 const token = response.data.data
                 Cookies.set('userToken', token, params.remember ? {expires: REMEMBER_COOKIE_DAYS, sameSite: 'Lax'} : {sameSite: 'Lax'})
                 dispatch.auth.setToken(token)
-                await router.invalidate()
-            } catch (e) {
-                const { message: antMsg } = await import('antd');
-                const msg = (e as any)?.response?.data || (e as Error)?.message || '登录失败';
-                antMsg.error(msg);
+                await router.navigate({to: '/'})
             } finally {
                 dispatch.auth.setLogging(false)
             }
@@ -63,17 +65,17 @@ export const auth = createModel<RootModel>()({
             Cookies.remove("userToken")
             dispatch.app.setPin('')
             dispatch.auth.setToken(undefined)
-            await router.invalidate()
+            await router.navigate({to: '/login'})
         },
         async getInfo() {
-            try {
-                const response = await api.getInfo()
-                dispatch.auth.setInfo(response.data.data)
-                const videos = await videoApi.getVideos()
-                dispatch.auth.setVideos(videos)
-            } catch (e) {
-                console.error('[renderer] Failed to load user info:', e);
-            }
+            const response = await api.getInfo()
+            dispatch.auth.setInfo(response.data.data)
+
+            const videos = await videoApi.getVideos()
+            dispatch.auth.setVideos(videos)
+
+            const subscribes = await subscribeApi.getSubscribes()
+            dispatch.auth.setSubscribes(subscribes)
         },
         async getVersions() {
             const response = await api.getVersions()

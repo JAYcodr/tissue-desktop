@@ -1,20 +1,40 @@
-import {ComponentProps, ReactNode} from "react";
+import {CSSProperties, ComponentPropsWithoutRef, forwardRef} from "react";
 import {theme} from "antd";
+import Styles from "./index.module.css";
 
-function IconButton(props: ComponentProps<any>) {
+type IconButtonProps = ComponentPropsWithoutRef<'button'> & {
+    selected?: boolean
+    size?: 'sm' | 'md' | 'lg'
+    pressable?: boolean
+}
 
-    const {children, badge, ...otherProps} = props
+const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(props, ref) {
+    const {children, className, style, selected = false, size = 'md', pressable = true, type = 'button', ...otherProps} = props
     const {token} = theme.useToken()
 
     return (
-        <span {...otherProps}>
-            <span style={{'--hover-bg': token.colorBgTextHover} as any}
-                  className={'relative flex justify-center items-center p-2 rounded-3xl cursor-pointer ' +
-                      'hover:bg-[var(--hover-bg)]'}>
-                {children}
-            </span>
-        </span>
+        <button
+            ref={ref}
+            type={type}
+            {...otherProps}
+            style={{
+                '--icon-button-hover-bg': token.colorFillSecondary,
+                '--icon-button-active-bg': token.colorFill,
+                '--icon-button-selected-bg': token.colorPrimaryBg,
+                '--icon-button-selected-color': token.colorPrimary,
+                ...style
+            } as CSSProperties}
+            className={[
+                Styles.button,
+                Styles[size],
+                !pressable && Styles.buttonNoPress,
+                selected && Styles.buttonSelected,
+                className
+            ].filter(Boolean).join(' ')}
+        >
+            {children}
+        </button>
     )
-}
+})
 
 export default IconButton

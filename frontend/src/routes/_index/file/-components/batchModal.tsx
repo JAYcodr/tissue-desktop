@@ -1,10 +1,12 @@
-import {Input, Modal, ModalProps, Space, Switch, Table, Tag, Tooltip} from "antd";
+import {Form, Input, Modal, ModalProps, Select, Switch, Table, Tag, Tooltip} from "antd";
 import React, {useEffect, useState} from "react";
 import {useRequest} from "ahooks";
 import * as api from "../../../../apis/file";
 import * as videoApi from "../../../../apis/video.ts";
 import {ColumnsType} from "antd/lib/table";
 import {CheckCircleOutlined, CloseCircleOutlined, SyncOutlined} from "@ant-design/icons";
+import {ManualTransModeOptions} from "../../../../utils/constants.ts";
+import {useTranslation} from "react-i18next";
 
 
 interface Props extends ModalProps {
@@ -12,15 +14,10 @@ interface Props extends ModalProps {
 }
 
 function BatchModal(props: Props) {
-
+    const {t} = useTranslation(['file', 'setting'])
     const {files, ...otherProps} = props
     const [data, setData] = useState<any[]>([])
-
-    useEffect(() => {
-        if (props.open && files) {
-            run(files)
-        }
-    }, [props.open, files]);
+    const [transMode, setTransMode] = useState<string>('system')
 
     const {run, loading} = useRequest(api.batchParseFiles, {
         manual: true,
@@ -28,6 +25,13 @@ function BatchModal(props: Props) {
             setData(res.data.data)
         }
     })
+
+    useEffect(() => {
+        if (props.open && files) {
+            setTransMode('system')
+            run(files)
+        }
+    }, [files, props.open, run]);
 
     function renderStatus(status: number) {
         if (status === 1) {
@@ -46,44 +50,34 @@ function BatchModal(props: Props) {
     }
 
     const {run: onSave, loading: onSaving} = useRequest(async () => {
-        for (const [i, item] of data.entries()) {
-            await onSaveSingle(i, item)
+        for (const item of data) {
+            await onSaveSingle(item)
         }
     }, {
         manual: true
     })
 
-    async function onSaveSingle(index: number, video: any) {
-        setData(prev => {
-            const next = [...prev];
-            next[index] = {...next[index], processStatus: 1};
-            return next;
-        });
+    async function onSaveSingle(video: any) {
+        video.processStatus = 1
+        setData([...data])
         try {
             const response = await videoApi.scrapeVideo(video.num)
             delete response.data.data.is_zh
             delete response.data.data.is_uncensored
             delete response.data.data.path
             const item = {...video, ...response.data.data}
-            await videoApi.saveVideo(item, 'file')
-            setData(prev => {
-                const next = [...prev];
-                next[index] = {...next[index], processStatus: 2};
-                return next;
-            });
-        } catch (err) {
-            console.error('[renderer] batch scrape failed:', err);
-            setData(prev => {
-                const next = [...prev];
-                next[index] = {...next[index], processStatus: 3};
-                return next;
-            });
+            await videoApi.saveVideo(item, 'file', transMode === 'system' ? undefined : transMode)
+            video.processStatus = 2
+        } catch {
+            video.processStatus = 3
+        } finally {
+            setData([...data])
         }
     }
 
     const columns: ColumnsType = [
         {
-            title: "文件名",
+            title: t('file:batch.columns.filename'),
             dataIndex: "path",
             render: (path, record) => (
                 <div>
@@ -93,7 +87,7 @@ function BatchModal(props: Props) {
             )
         },
         {
-            title: "番号",
+            title: t('file:batch.columns.num'),
             dataIndex: "num",
             width: 150,
             render: (num, _, index) => (
@@ -104,7 +98,7 @@ function BatchModal(props: Props) {
             )
         },
         {
-            title: "中文",
+            title: t('file:batch.columns.zh'),
             dataIndex: "is_zh",
             width: 75,
             render: (zh, _, index) => (
@@ -115,7 +109,7 @@ function BatchModal(props: Props) {
             )
         },
         {
-            title: "无码",
+            title: t('file:batch.columns.uncensored'),
             dataIndex: "is_uncensored",
             width: 75,
             render: (uncensored, _, index) => (
@@ -128,7 +122,19 @@ function BatchModal(props: Props) {
     ]
 
     return (
-        <Modal title={'选中文件'} width={800} onOk={onSave} confirmLoading={onSaving} {...otherProps}>
+        <Modal title={t('file:batch.modalTitle')} width={800} onOk={onSave} confirmLoading={onSaving} {...otherProps}>
+            <Form layout={'vertical'}>
+                <Form.Item label={t('file:batch.transMode')} tooltip={t('file:batch.transModeTooltip')}>
+                    <Select value={transMode} className={'w-52'} onChange={setTransMode}
+                            placeholder={t('file:batch.transMode')}>
+                        {ManualTransModeOptions.map(i => (
+                            <Select.Option key={i.value} value={i.value}>
+                                {i.value === 'system' ? t('file:batch.transModeOptions.system') : t(`setting:transMode.${i.value}`)}
+                            </Select.Option>
+                        ))}
+                    </Select>
+                </Form.Item>
+            </Form>
             <Table rowKey={'path'} size={'small'} columns={columns} dataSource={data} pagination={false}
                    loading={loading} scroll={{x: 'max-content'}}/>
         </Modal>

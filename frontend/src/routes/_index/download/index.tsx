@@ -1,22 +1,35 @@
-import {Card, Collapse, Empty, Input, List, message, Modal, Space, Tag, theme, Tooltip} from "antd";
+import {queryOptions, useQuery, useQueryClient} from "@tanstack/react-query";
+import {Card, Collapse, Empty, Input, List, message, Modal, Tag} from "antd";
 import * as api from "../../../apis/download";
 import {useDebounce, useRequest} from "ahooks";
 import {FileDoneOutlined, FolderViewOutlined} from "@ant-design/icons";
 import React, {useMemo, useState} from "react";
-import IconButton from "../../../components/IconButton";
+import {useTranslation} from "react-i18next";
+import ActionButton from "../../../components/ActionButton";
+import RouteErrorState from "../../../components/RouteErrorState";
+import RoutePendingState from "../../../components/RoutePendingState";
 import {createFileRoute, Link} from "@tanstack/react-router";
 import VideoDetail from "../../../components/VideoDetail";
-
-const {useToken} = theme
 
 export const Route = createFileRoute('/_index/download/')({
     component: Download,
 })
 
+function downloadsQueryOptions() {
+    return queryOptions({
+        queryKey: ['downloads'] as const,
+        staleTime: 0,
+        gcTime: 60 * 1000,
+        retry: 1,
+        queryFn: api.getDownloads
+    });
+}
+
 function Download() {
 
-    const {token} = useToken()
-    const {data = [], loading, refresh} = useRequest(api.getDownloads)
+    const {t} = useTranslation(['download'])
+    const queryClient = useQueryClient()
+    const {data = [], isPending, isError, refetch} = useQuery(downloadsQueryOptions())
     const [selected, setSelected] = useState<string | undefined>()
     const [keyword, setKeyword] = useState<string>()
     const keywordDebounce = useDebounce(keyword, {wait: 1000})
@@ -35,8 +48,8 @@ function Download() {
     const {run: onComplete} = useRequest(api.completeDownload, {
         manual: true,
         onSuccess: () => {
-            message.success("标记成功")
-            refresh()
+            message.success(t('download:completeSuccess'))
+            queryClient.invalidateQueries({queryKey: ['downloads']})
         }
     })
 
@@ -47,15 +60,17 @@ function Download() {
             children: (
                 <List itemLayout="horizontal"
                       dataSource={torrent.files}
-                      renderItem={(item: any, index) => (
+                      renderItem={(item: any) => (
                           <List.Item actions={[
-                              <Tooltip title={'整理'}>
-                                  <IconButton onClick={() => {
+                              <ActionButton
+                                  key={'organize'}
+                                  icon={<FolderViewOutlined/>}
+                                  onClick={() => {
                                       setSelected(item.path)
-                                  }}>
-                                      <FolderViewOutlined style={{fontSize: token.sizeLG}}/>
-                                  </IconButton>
-                              </Tooltip>
+                                  }}
+                              >
+                                  {t('download:actions.organize')}
+                              </ActionButton>
                           ]}>
                               <List.Item.Meta
                                   title={(<span>{item.name}<Tag style={{marginLeft: 5}}
@@ -67,31 +82,46 @@ function Download() {
                 />
             ),
             extra: (
-                <Space>
-                    <Tooltip title={'标记为"整理成功"'}>
-                        <IconButton onClick={() => {
-                            Modal.confirm({
-                                title: '是否确认标记为完成',
-                                onOk: () => onComplete(torrent.hash)
-                            })
-                        }}>
-                            <FileDoneOutlined style={{fontSize: token.sizeLG}}/>
-                        </IconButton>
-                    </Tooltip>
-                </Space>
+                <ActionButton
+                    icon={<FileDoneOutlined/>}
+                    onClick={() => {
+                        Modal.confirm({
+                            title: t('download:actions.confirmCompleted'),
+                            onOk: () => onComplete(torrent.hash)
+                        })
+                    }}
+                >
+                    {t('download:actions.markCompleted')}
+                </ActionButton>
             )
         }
     ))
 
+    let content: React.ReactNode;
+
+    if (isPending) {
+        content = <RoutePendingState/>;
+    } else if (isError) {
+        content = (
+            <RouteErrorState
+                title={t('download:errors.loadTitle')}
+                description={t('download:errors.loadDescription')}
+                onRetry={async () => {
+                    await refetch();
+                }}
+            />
+        );
+    } else if (realData.length > 0) {
+        content = <Collapse items={items} ghost={true}/>;
+    } else {
+        content = <Empty description={(<span>{t('download:empty.title')}<Link to={'/setting/download'}>{t('download:actions.configure')}</Link></span>)}/>;
+    }
+
     return (
-        <Card title={'下载列表'} loading={loading}
-              extra={(<Input.Search value={keyword} onChange={e => setKeyword(e.target.value)} placeholder={'搜索'}/>)}>
-            {realData.length > 0 ? (
-                <Collapse items={items} ghost={true}/>
-            ) : (
-                <Empty description={(<span>无完成下载，<Link to={'/setting/download'}>配置下载</Link></span>)}/>
-            )}
-            <VideoDetail title={'下载整理'}
+        <Card title={t('download:pageTitle')}
+              extra={(<Input.Search value={keyword} onChange={e => setKeyword(e.target.value)} placeholder={t('download:searchPlaceholder')}/>)}>
+            {content}
+            <VideoDetail title={t('download:detailTitle')}
                          mode={'download'}
                          width={1100}
                          path={selected}
@@ -99,10 +129,9 @@ function Download() {
                          onCancel={() => setSelected(undefined)}
                          onOk={() => {
                              setSelected(undefined)
-                             refresh()
+                             queryClient.invalidateQueries({queryKey: ['downloads']})
                          }}
             />
         </Card>
     )
 }
-

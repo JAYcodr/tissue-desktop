@@ -1,15 +1,25 @@
 import os.path
 import traceback
 
-from app.schema import VideoDetail, VideoActor, VideoList
+from app.schema import PosterCrop, VideoDetail, VideoActor, VideoList
 import xml.etree.ElementTree as ET
 
+from app.i18n import translate
 from app.utils.logger import logger
 
 
 def get_nfo_path_by_video(path: str):
     file_path, ext_name = os.path.splitext(path)
     return file_path + ".nfo"
+
+
+def resolve_asset_path(base_path: str, asset_path: str | None):
+    if not asset_path:
+        return None
+
+    candidate = asset_path if os.path.isabs(asset_path) else os.path.join(os.path.dirname(base_path), asset_path)
+    normalized = os.path.normpath(candidate)
+    return normalized if os.path.isfile(normalized) else None
 
 
 def get_basic(video: str, include_actor: bool = False):
@@ -22,7 +32,9 @@ def get_basic(video: str, include_actor: bool = False):
         root = tree.getroot()
         title = root.find('title')
         cover = root.find('cover')
+        fanart = root.find('fanart')
         num = root.find('num')
+        rating = root.find('rating')
         extra = root.find('extra')
         is_zh = (extra.get('is_zh') == '1') if extra is not None else False
         is_uncensored = (extra.get('is_uncensored') == '1') if extra is not None else False
@@ -38,11 +50,22 @@ def get_basic(video: str, include_actor: bool = False):
                     video_actor.thumb = thumb_element.text
                 video_actors.append(video_actor)
 
-        nfo = VideoList(path=video, title=title.text, num=num.text, cover=cover.text, is_zh=is_zh,
-                        is_uncensored=is_uncensored, actors=video_actors)
+        fanart_value = fanart.text if fanart is not None else None
+        nfo = VideoList(
+            path=video,
+            title=title.text,
+            num=num.text if num is not None else None,
+            rating=rating.text if rating is not None else None,
+            cover=cover.text if cover is not None else None,
+            fanart=fanart_value,
+            fanart_path=resolve_asset_path(path, fanart_value),
+            is_zh=is_zh,
+            is_uncensored=is_uncensored,
+            actors=video_actors,
+        )
         return nfo
-    except Exception as e:
-        logger.error(f'{video} NFO文件读取失败')
+    except Exception:
+        logger.warning(translate('log.nfo.read_failed', {'video': video}))
         traceback.print_exc()
         return None
 
@@ -51,12 +74,8 @@ def get_full(path: str):
     if not os.path.exists(path):
         return None
 
-    try:
-        tree = ET.parse(path)
-        root = tree.getroot()
-    except ET.ParseError as e:
-        logger.error(f"NFO 文件解析失败: {path} — {e}")
-        return None
+    tree = ET.parse(path)
+    root = tree.getroot()
 
     nfo = VideoDetail(path=path)
     for element in root:
@@ -86,9 +105,17 @@ def get_full(path: str):
             case 'extra':
                 nfo.is_zh = element.attrib.get('is_zh') == '1'
                 nfo.is_uncensored = element.attrib.get('is_uncensored') == '1'
+                poster_crop = element.find('poster_crop')
+                if poster_crop is not None:
+                    try:
+                        nfo.poster_crop = PosterCrop(**poster_crop.attrib)
+                    except ValueError:
+                        logger.warning(translate('log.nfo.read_failed', {'video': path}))
             case _:
                 if hasattr(nfo, element.tag):
                     setattr(nfo, element.tag, element.text)
+    nfo.fanart_path = resolve_asset_path(path, nfo.fanart)
+    nfo.poster = resolve_asset_path(path, nfo.poster)
     return nfo
 
 
@@ -181,32 +208,27 @@ def save(path: str, detail: VideoDetail):
 
     if detail.series:
         tag_element = ET.Element('tag')
-        tag_element.text = detail.series
+        tag_element.text = '系列:' + detail.series
         root.append(tag_element)
-
-        genre_element = ET.Element('genre')
-        genre_element.text = detail.series
-        root.append(genre_element)
 
     if detail.cover:
         cover = ET.Element('cover')
         cover.text = detail.cover
         root.append(cover)
 
-        _, ext_name = os.path.splitext(detail.cover)
-
-        save_path, _ = os.path.splitext(path)
-
+    if detail.poster:
         poster = ET.Element('poster')
-        poster.text = f'{save_path}-poster{ext_name}'
+        poster.text = detail.poster
         root.append(poster)
 
+    if detail.thumb:
         thumb = ET.Element('thumb')
-        thumb.text = f'{save_path}-thumb{ext_name}'
+        thumb.text = detail.thumb
         root.append(thumb)
 
+    if detail.fanart:
         fanart = ET.Element('fanart')
-        fanart.text = f'{save_path}-fanart{ext_name}'
+        fanart.text = detail.fanart
         root.append(fanart)
 
     if detail.website:
@@ -220,6 +242,10 @@ def save(path: str, detail: VideoDetail):
         extra.set('is_zh', '1')
     if detail.is_uncensored:
         extra.set('is_uncensored', '1')
+    if detail.poster_crop:
+        poster_crop = ET.SubElement(extra, 'poster_crop')
+        for key, value in detail.poster_crop.model_dump().items():
+            poster_crop.set(key, f'{value:.6f}')
     root.append(extra)
 
     lock = ET.Element('lockdata')

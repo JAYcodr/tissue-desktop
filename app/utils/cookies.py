@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from typing import Any, Iterable, Sequence
-from urllib.parse import quote, unquote
+from urllib.parse import quote, unquote, urlparse
 
 @dataclass(frozen=True)
 class BrowserCookie:
@@ -15,6 +15,29 @@ class BrowserCookie:
 
 def normalize_cookie_value(value: str) -> str:
     return quote(unquote(value.strip()))
+
+
+def normalize_host(host: str | None) -> str:
+    if not host:
+        return ''
+
+    raw = host.strip()
+    parsed = urlparse(raw if '://' in raw else f'//{raw}')
+    normalized = parsed.hostname or parsed.path or ''
+    return normalized.strip().strip('.').lower()
+
+
+def is_same_domain_or_subdomain(host: str | None, candidate: str | None) -> bool:
+    normalized_host = normalize_host(host)
+    normalized_candidate = normalize_host(candidate)
+    if not normalized_host or not normalized_candidate:
+        return False
+
+    return (
+        normalized_host == normalized_candidate
+        or normalized_host.endswith(f'.{normalized_candidate}')
+        or normalized_candidate.endswith(f'.{normalized_host}')
+    )
 
 
 def parse_cookie_header(cookie_header: str | None) -> list[BrowserCookie]:
@@ -54,6 +77,7 @@ def apply_cookies_to_jar(cookies: Iterable[BrowserCookie], cookie_jar: Any) -> N
 
 def cookiejar_to_cookies(cookie_jar: Any) -> list[BrowserCookie]:
     cookies: list[BrowserCookie] = []
+    seen_flat_cookies: set[tuple[str, str]] = set()
     for cookie in cookie_jar:
         if isinstance(cookie, str):
             if not cookie:
@@ -61,7 +85,12 @@ def cookiejar_to_cookies(cookie_jar: Any) -> list[BrowserCookie]:
             value = cookie_jar.get(cookie) if hasattr(cookie_jar, 'get') else None
             if value is None:
                 continue
-            cookies.append(BrowserCookie(name=cookie, value=normalize_cookie_value(str(value))))
+            normalized_value = normalize_cookie_value(str(value))
+            key = cookie, normalized_value
+            if key in seen_flat_cookies:
+                continue
+            seen_flat_cookies.add(key)
+            cookies.append(BrowserCookie(name=cookie, value=normalized_value))
             continue
 
         if not hasattr(cookie, 'name') or not hasattr(cookie, 'value'):

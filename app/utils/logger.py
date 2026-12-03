@@ -2,11 +2,11 @@ import inspect
 import logging
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
-from typing import Dict, Any
+from typing import Any, Dict
 
 import click
 
-from app.utils.paths import get_data_dir, get_log_path
+from app.utils.paths import get_log_path
 
 # 日志级别颜色
 level_name_colors = {
@@ -31,27 +31,31 @@ class LoggerManager:
 
     def __init__(self):
         # DESKTOP-MODIFIED: use shared path helper so logs live in the desktop data dir
-        # get_data_dir() already ensures the directory exists, no need to mkdir again.
         log_path = get_log_path()
+        log_path.parent.mkdir(parents=True, exist_ok=True)
 
         self.logger = logging.getLogger(log_path.stem)
         self.logger.setLevel(logging.INFO)
+        self.logger.propagate = False
+
+        if self.logger.handlers:
+            return
 
         # 终端日志
         console_handler = logging.StreamHandler()
         console_handler.setLevel(logging.DEBUG)
-        console_formatter = CustomFormatter(f"%(leveltext)s%(message)s")
+        console_formatter = CustomFormatter(f"%(leveltext)s%(asctime)s - %(message)s")
         console_handler.setFormatter(console_formatter)
         self.logger.addHandler(console_handler)
 
         file_handler = RotatingFileHandler(filename=log_path,
-                                           mode='w',
+                                           mode='a',
                                            maxBytes=5 * 1024 * 1024,
                                            backupCount=3,
                                            encoding='utf-8')
         file_handler.setLevel(logging.INFO)
-        console_formatter = CustomFormatter(f"【%(levelname)s】%(asctime)s - %(message)s")
-        file_handler.setFormatter(console_formatter)
+        file_formatter = CustomFormatter(f"【%(levelname)s】%(asctime)s - %(message)s")
+        file_handler.setFormatter(file_formatter)
         self.logger.addHandler(file_handler)
 
     def log(self, method: str, msg: str, *args, **kwargs):
@@ -110,25 +114,23 @@ def _get_logger() -> LoggerManager:
     return _logger_instance
 
 
-# Convenience module-level functions that delegate to the lazy instance.
-# This avoids breaking every "from app.utils.logger import logger" call site.
 class _LazyLogger:
-    def info(self, msg, *args, **kwargs):
+    def info(self, msg: str, *args, **kwargs):
         _get_logger().info(msg, *args, **kwargs)
 
-    def debug(self, msg, *args, **kwargs):
+    def debug(self, msg: str, *args, **kwargs):
         _get_logger().debug(msg, *args, **kwargs)
 
-    def warning(self, msg, *args, **kwargs):
+    def warning(self, msg: str, *args, **kwargs):
         _get_logger().warning(msg, *args, **kwargs)
 
-    def warn(self, msg, *args, **kwargs):
+    def warn(self, msg: str, *args, **kwargs):
         _get_logger().warn(msg, *args, **kwargs)
 
-    def error(self, msg, *args, **kwargs):
+    def error(self, msg: str, *args, **kwargs):
         _get_logger().error(msg, *args, **kwargs)
 
-    def critical(self, msg, *args, **kwargs):
+    def critical(self, msg: str, *args, **kwargs):
         _get_logger().critical(msg, *args, **kwargs)
 
 
